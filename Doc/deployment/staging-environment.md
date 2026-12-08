@@ -100,6 +100,8 @@ All steps run from short-lived cron jobs (see the header of `lhc-steps.sh` and `
 | `protect` | HTTP login and `X-Robots-Tag` (idempotent) |
 | `theme-copy`, `pages`, `setup`, `footer` | initial build (done on 2026-11-10) |
 | `site` | applies the reviewed layout of `LHC_REF` with `apply-site.php`: the nine pages and their templates, the illustrations, "Menu principal" without Donner (D-022) and the footer; refuses to run without a staging backup made less than 3 hours earlier; a page someone edited in WordPress is skipped (it belongs to that person's task) unless `LHC_FORCE=<slug>,<slug>` is set on Salomon's decision; WordPress keeps the previous page content as revisions |
+| `posts` | publishes the example articles of `Doc/content/posts/` (each marked « [Article d’exemple — à remplacer] », with an illustration as featured image); articles edited by the team are left alone |
+| `export-pages` | read-only: prints the stored markup of staging pages (`LHC_SLUGS`, default the five team pages) and the Media Library list, to bring the team's work into Git |
 | `render-check` | read-only: each page as a visitor gets it with the team login (H1 count, menu entries, header Donner button, footer phone, PHP notices, HTTP status of every image) |
 | `accounts` | Editor accounts of the mentees (existing accounts are not changed) |
 | `backup` | files and database backup into `~/lhc-backups-staging/` |
@@ -120,3 +122,10 @@ Requested by Salomon on 2026-12-08: give the site its final shape, remove "Donne
   2. `site` (ref `6e0f637`): nine illustrations added to the Media Library (IDs 104 to 112); Accueil, À propos, Ministères and Actualités updated; menu rebuilt with eight entries; footer updated. **Skipped because the team edited them on staging:** Événements and Ressources (alain), Galerie, Donner and Contact (david). They keep their content until Salomon decides (`LHC_FORCE`).
   3. `render-check` (ref `5f9b9f3`): the nine pages answer 200 with the team login, one H1 each, no PHP notice, menu "Accueil, À propos, Ministères, Événements, Ressources, Actualités, Galerie, Contact" on every page, header Donner button present, footer phone +00 900000009 on every page, every image answers 200. WordPress core 7.1.5 (automatic minor update) verifies against its checksums.
 - Note: the team pages on staging are not yet in `Doc/content/pages/` (D-021 workflow: copy them into Git through a pull request).
+
+## 9. Follow-up requested on 2026-12-08 (in progress)
+
+Salomon asked to: apply the layout to every page except Accueil, building on what Alain and David already did on staging; publish the e-mail address, remove the `[À CONFIRMER]` markers and show the address as "Bujumbura" (D-024); add replaceable example articles to Actualités; then ask the team for pull requests.
+
+- Done in Git: markers removed and e-mail added (pages, footer); four example articles in `Doc/content/posts/` with `apply-posts.php` and the `posts` step; `export-pages` step.
+- Still to do on staging: `export-pages` (read the team pages), merge them with the new layout in `Doc/content/pages/`, then `backup`, `site` with `LHC_FORCE=evenements,ressources,galerie,donner,contact`, `posts`, `render-check`. Accueil on staging differs from Git only by the removed markers.

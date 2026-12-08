@@ -28,6 +28,7 @@ SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
 PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
 MEDIA="aube-lac bible-lumiere communaute culte etude lampe mosaique phare-nuit ville-collines"  # Doc/content/media/*.jpg
+POSTS="01-bienvenue 02-culte-du-dimanche 03-groupes-etude-biblique 04-ressource-lecture"  # Doc/content/posts/*.html
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
 # Reference theme ZIP 0.1.0 (CI run 2, commit 752833c), kept on the server by the production "theme" step.
 THEME_ZIP="$HOME/lhc-ops/work/a/lighthouse-church-0.1.0.zip"
@@ -243,6 +244,18 @@ site)
   ls -l "$WP/wp-content/uploads/lhc"
   check_site
   ;;
+posts)
+  # Staging only: publishes the example articles of Doc/content/posts/ (marked "à remplacer") so the Actualités,
+  # Événements and Ressources lists are not empty. Articles edited by the team in WordPress are left alone.
+  staging_only "$step"
+  R="$S/posts/$LHC_REF"; mkdir -p "$R/posts"
+  curl -sSf -o "$R/apply-posts.php" "$SRC_DEPLOY/apply-posts.php" || exit 1
+  for f in $POSTS; do curl -sSf -o "$R/posts/$f.html" "$SRC/Doc/content/posts/$f.html" || exit 1; done
+  (cd "$R" && sha256sum apply-posts.php posts/*.html)
+  w eval-file "$R/apply-posts.php" "$R/posts" || exit 1
+  w litespeed-purge all 2>/dev/null || true; w cache flush
+  w post list --post_type=post --fields=ID,post_status,post_name,post_title
+  ;;
 export-pages)
   # Read-only: prints the stored block markup of the team's pages (LHC_SLUGS, default the five pages edited on
   # staging) and the Media Library details of the attachments, so their work can be brought into Git.
@@ -251,14 +264,6 @@ export-pages)
     w post get "$id" --field=post_content; echo; echo "######## END $s"
   done
   w post list --post_type=attachment --fields=ID,post_title,post_excerpt,guid --format=csv
-  ;;
-export-pages)
-  # Read-only: prints the stored block markup of the pages named in LHC_SLUGS (default: all nine), so work done
-  # on staging can be copied into Doc/content/pages/ (D-021).
-  for s in ${LHC_SLUGS:-$SLUGS}; do
-    id=$(page_id "$s"); echo "#### $s ID $id modified $(w post get "$id" --field=post_modified) template=$(w post meta get "$id" _wp_page_template 2>/dev/null)"
-    w post get "$id" --field=post_content; echo; echo "#### end $s"
-  done
   ;;
 render-check)
   # Staging only, read-only: fetches each page with the team login and reports what a visitor gets: H1 count,
