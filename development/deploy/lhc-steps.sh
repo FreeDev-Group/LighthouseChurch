@@ -252,6 +252,14 @@ export-pages)
   done
   w post list --post_type=attachment --fields=ID,post_title,post_excerpt,guid --format=csv
   ;;
+export-pages)
+  # Read-only: prints the stored block markup of the pages named in LHC_SLUGS (default: all nine), so work done
+  # on staging can be copied into Doc/content/pages/ (D-021).
+  for s in ${LHC_SLUGS:-$SLUGS}; do
+    id=$(page_id "$s"); echo "#### $s ID $id modified $(w post get "$id" --field=post_modified) template=$(w post meta get "$id" _wp_page_template 2>/dev/null)"
+    w post get "$id" --field=post_content; echo; echo "#### end $s"
+  done
+  ;;
 render-check)
   # Staging only, read-only: fetches each page with the team login and reports what a visitor gets: H1 count,
   # menu links, header Donner button, footer phone, PHP notices, and the HTTP status of every image of the page.
