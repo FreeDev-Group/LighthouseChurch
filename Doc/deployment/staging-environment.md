@@ -155,3 +155,10 @@ From `export-pages` (ref `e40d440`, 20:07 UTC), the team's staging pages were br
   - Ministères: rewritten (Enseigner, Former, Envoyer; "La vie de l’Église": culte, petits groupes, enfants, prière);
   - Événements: card texts; Contact: card "Prions ensemble".
 - **Four new original illustrations** (`illustrations.py`): `enfants`, `priere`, `louange`, `chemin`; added to the `MEDIA` list of `lhc-steps.sh`.
+
+### Applied on staging (2026-12-08, 20:39–20:46 UTC, ref `ce9b506`, run by the session "Staging environment documentation")
+
+1. `backup.20261208-suite2`: folder `20261208-203904`, `db.sql.gz` SHA-256 `fa71abbcecc0450ab2f0981033325070d8096f84a227e2e15a6b12e9bd6adb2b`, `files.tar.gz` SHA-256 `377b7c980b52356cac6f4bc9601ce8066757f82b87fb727b2e6766c730f3df87`; exit 0, gzip test OK, 19 of 19 tables, 9,570 files (9,569 on disk plus `.htpasswd`).
+2. `site.3` with `LHC_FORCE=evenements,ressources,galerie,donner,contact`: 13 illustrations (4 new: IDs 118–121); **Accueil kept** ("KEEP /accueil/"); the eight other pages updated (the team's previous versions stay in the WordPress revisions and in the backups); menu with eight entries; footer updated; core checksums verified.
+3. `posts.2`: four example articles published (IDs 130–133).
+4. `render-check.3`: the nine pages answer 200 with the team login, one H1 each, no PHP notice, eight menu entries and the header Donner button everywhere, footer phone on every page, every image 200 (including the team's photos).
