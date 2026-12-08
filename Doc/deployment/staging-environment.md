@@ -134,3 +134,15 @@ Salomon asked to: apply the layout to every page except Accueil, building on wha
   2. Merge the team's work with the new layout in `Doc/content/pages/` (Git, reviewed), keeping their texts and photos.
   3. `backup.<date>`, then `site` with `LHC_FORCE=evenements,ressources,galerie,donner,contact` placed after `env`, then `posts`, then `render-check`.
 - 2026-12-08 19:2x UTC: another session created six cron jobs for these steps all at once, without `env`. Checked and deleted at 19:5x UTC: only the script download ran; the five steps failed to start (`timeout: failed to run command 'LHC_SITE=staging'`). Nothing changed on staging.
+
+### Team pages merged into Git (2026-12-08)
+
+From `export-pages` (ref `e40d440`, 20:07 UTC), the team's staging pages were brought into the new layout in `Doc/content/pages/`:
+
+- **Événements (Alain):** his intro, "Activités prévues", "Culte dominical", "dans différentes zones géographiques", and the list of the latest posts of the Événements category (his query, now with a post template so the posts actually show).
+- **Ressources (Alain):** his three cards (Prédication à venir, Enseignements bibliques, Grandir dans la foi) with his three images, and the list of the latest Ressources posts.
+- **Galerie (David):** his twelve photos (Pexels), with an alt text and a "[Photos provisoires]" note instead of the "provisoir" captions.
+- **Donner (David):** his title, texts, "Pourquoi donner ?" with the three cards, 2 Corinthiens 9:7 as he wrote it, and the closing call (a repeated sentence removed). **Removed:** the fictitious bank account and mobile-money number (D-019 and CLAUDE.md §8 forbid payment details, even fictitious) and the iStock cover photo (licence not known); the D-019 text is kept.
+- **Contact (David):** his introduction; "Tous les dimanches @10h" written as "tous les dimanches à 10h00"; empty heading removed.
+- Team images are referenced by `/wp-content/uploads/2026/…` paths: they exist on staging only and must be uploaded again on production.
+- Category IDs in the lists (Événements 3, Ressources 4) are those of staging; check them before a production transfer.
