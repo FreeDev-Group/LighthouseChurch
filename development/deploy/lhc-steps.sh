@@ -243,6 +243,15 @@ site)
   ls -l "$WP/wp-content/uploads/lhc"
   check_site
   ;;
+export-pages)
+  # Read-only: prints the stored block markup of the team's pages (LHC_SLUGS, default the five pages edited on
+  # staging) and the Media Library details of the attachments, so their work can be brought into Git.
+  for s in ${LHC_SLUGS:-evenements ressources galerie donner contact}; do
+    id=$(page_id "$s"); echo "######## PAGE $s ID $id modified $(w post get "$id" --field=post_modified) by $(w user get "$(w post meta get "$id" _edit_last)" --field=user_login 2>/dev/null)"
+    w post get "$id" --field=post_content; echo; echo "######## END $s"
+  done
+  w post list --post_type=attachment --fields=ID,post_title,post_excerpt,guid --format=csv
+  ;;
 render-check)
   # Staging only, read-only: fetches each page with the team login and reports what a visitor gets: H1 count,
   # menu links, header Donner button, footer phone, PHP notices, and the HTTP status of every image of the page.
