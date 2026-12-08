@@ -287,6 +287,89 @@ def study(rng):
     return svg(w, h, "".join(body))
 
 
+def children(rng):
+    w, h = 1600, 1066
+    body = [f'<rect width="{w}" height="{h}" fill="{SAND}"/>']
+    # A board with a sun and a small house drawn on it, and children seen from behind.
+    body.append(f'<rect x="360" y="150" width="880" height="460" rx="18" fill="{NAVY_2}"/>')
+    body.append(f'<rect x="360" y="600" width="880" height="24" rx="6" fill="{AMBER_2}"/>')
+    body.append(f'<circle cx="560" cy="300" r="70" fill="none" stroke="{AMBER}" stroke-width="10"/>')
+    for i in range(8):
+        body.append(f'<rect x="555" y="190" width="10" height="34" rx="5" fill="{AMBER}" transform="rotate({i * 45} 560 300)"/>')
+    body.append(f'<polygon points="880,330 980,250 1080,330" fill="none" stroke="{CREAM}" stroke-width="10" stroke-linejoin="round"/>')
+    body.append(f'<rect x="900" y="330" width="160" height="140" fill="none" stroke="{CREAM}" stroke-width="10"/>')
+    body.append(f'<path d="M420 540 Q600 500 800 540 T1180 540" fill="none" stroke="{MIST}" stroke-width="8" stroke-linecap="round"/>')
+    palette = [AMBER, NAVY_3, "#3E6A8F", AMBER_2, NAVY, "#B5562F", "#6F8A5E"]
+    for i, x in enumerate(range(240, 1440, 150)):
+        s_ = rng.uniform(0.75, 1.05)
+        base = 1066
+        col = palette[i % len(palette)]
+        body.append(f'<rect x="{x - 60 * s_:.0f}" y="{base - 230 * s_:.0f}" width="{120 * s_:.0f}" height="{260 * s_:.0f}" rx="{55 * s_:.0f}" fill="{col}"/>')
+        body.append(f'<circle cx="{x}" cy="{base - 280 * s_:.0f}" r="{48 * s_:.0f}" fill="{NAVY}"/>')
+    return svg(w, h, "".join(body))
+
+
+def prayer(rng):
+    w, h = 1600, 1066
+    defs = (
+        f'<radialGradient id="glow" cx="0.5" cy="0.4"><stop offset="0" stop-color="#FFE3A3"/>'
+        f'<stop offset="0.6" stop-color="{AMBER}" stop-opacity="0.35"/><stop offset="1" stop-color="{NAVY}" stop-opacity="0"/></radialGradient>'
+    )
+    body = [f'<rect width="{w}" height="{h}" fill="{NAVY}"/>']
+    # A tall window at dawn, its light on the floor, and a seated person with bowed head.
+    body.append(f'<rect x="620" y="120" width="360" height="560" rx="180" fill="#F6D28C"/>')
+    body.append(f'<rect x="792" y="120" width="16" height="560" fill="{NAVY}"/><rect x="620" y="380" width="360" height="16" fill="{NAVY}"/>')
+    body.append(f'<rect width="{w}" height="{h}" fill="url(#glow)"/>')
+    body.append(f'<polygon points="620,680 980,680 1240,1066 360,1066" fill="#F6D28C" opacity="0.25"/>')
+    body.append(f'<rect x="0" y="680" width="{w}" height="386" fill="{NAVY_2}" opacity="0.7"/>')
+    body.append(f'<path d="M700 1066 L700 900 Q700 800 800 790 Q900 800 900 900 L900 1066 Z" fill="{NAVY_3}"/>')
+    body.append(f'<circle cx="800" cy="745" r="62" fill="{NAVY_3}"/>')
+    body.append(f'<rect x="1100" y="900" width="200" height="30" rx="6" fill="{AMBER_2}"/><rect x="1110" y="880" width="180" height="24" rx="4" fill="{CREAM}"/>')
+    return svg(w, h, "".join(body), defs)
+
+
+def praise(rng):
+    w, h = 1600, 1066
+    body = [f'<rect width="{w}" height="{h}" fill="{NAVY_2}"/>']
+    # Stage with warm lights, music notes and instruments.
+    for x in (400, 800, 1200):
+        body.append(f'<polygon points="{x - 30},0 {x + 30},0 {x + 260},820 {x - 260},820" fill="#F6D28C" opacity="0.13"/>')
+    body.append(f'<rect x="0" y="800" width="{w}" height="266" fill="{NAVY}"/>')
+    body.append(f'<rect x="0" y="790" width="{w}" height="20" fill="{AMBER_2}"/>')
+    # Guitar.
+    body.append(f'<g transform="rotate(-24 520 640)"><ellipse cx="520" cy="700" rx="110" ry="130" fill="{AMBER}"/>'
+                f'<ellipse cx="520" cy="580" rx="80" ry="90" fill="{AMBER}"/><circle cx="520" cy="660" r="34" fill="{NAVY}"/>'
+                f'<rect x="508" y="300" width="24" height="300" fill="{AMBER_2}"/><rect x="496" y="270" width="48" height="50" rx="8" fill="{AMBER_2}"/></g>')
+    # Microphone on a stand.
+    body.append(f'<rect x="1046" y="420" width="10" height="380" fill="{MIST}"/><rect x="980" y="790" width="140" height="12" rx="6" fill="{MIST}"/>')
+    body.append(f'<rect x="1028" y="350" width="46" height="90" rx="23" fill="{CREAM}"/>')
+    # Music notes.
+    for x, y, sc in [(760, 300, 1.0), (880, 200, 0.8), (1300, 280, 0.9), (300, 220, 0.7)]:
+        body.append(f'<g transform="translate({x} {y}) scale({sc})"><ellipse cx="0" cy="80" rx="34" ry="24" fill="{CREAM}" transform="rotate(-20 0 80)"/>'
+                    f'<rect x="26" y="-60" width="10" height="140" fill="{CREAM}"/><path d="M36 -60 Q90 -40 80 20 Q70 -10 36 -20 Z" fill="{CREAM}"/></g>')
+    return svg(w, h, "".join(body))
+
+
+def path_villages(rng):
+    w, h = 1600, 1066
+    defs = (
+        f'<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{NAVY_3}"/>'
+        f'<stop offset="0.55" stop-color="#F6D28C"/><stop offset="1" stop-color="{SAND}"/></linearGradient>'
+    )
+    body = [f'<rect width="{w}" height="{h}" fill="url(#sky)"/>', '<circle cx="1180" cy="430" r="90" fill="#FFF1C9"/>']
+    body.append(f'<path d="M0 520 Q300 420 600 500 Q900 580 1200 470 Q1420 400 1600 460 L1600 1066 L0 1066 Z" fill="#9FB18A"/>')
+    body.append(f'<path d="M0 640 Q400 560 800 640 Q1200 720 1600 600 L1600 1066 L0 1066 Z" fill="#6F8A5E"/>')
+    # Small houses on the hills.
+    for x, y, sc in [(300, 470, 0.7), (420, 455, 0.6), (980, 520, 0.7), (1100, 500, 0.6), (1400, 440, 0.65)]:
+        body.append(f'<g transform="translate({x} {y}) scale({sc})"><rect x="-50" y="-60" width="100" height="70" fill="{CREAM}"/>'
+                    f'<polygon points="-62,-58 0,-110 62,-58" fill="{AMBER_2}"/><rect x="-12" y="-30" width="24" height="40" fill="{NAVY_2}"/></g>')
+    # The road from the foreground to the villages.
+    body.append(f'<path d="M560 1066 C640 900 900 860 860 760 C830 690 1000 620 1050 540 L1070 540 C1040 630 880 700 920 770 C980 880 760 930 860 1066 Z" fill="{SAND}"/>')
+    for x, y, sc in [(700, 960, 1.0), (790, 930, 0.9)]:
+        body.append(f'<g transform="translate({x} {y}) scale({sc})"><rect x="-26" y="-90" width="52" height="110" rx="26" fill="{NAVY}"/><circle cx="0" cy="-120" r="26" fill="{NAVY}"/></g>')
+    return svg(w, h, "".join(body), defs)
+
+
 SCENES = {
     "phare-nuit": lighthouse_night,
     "aube-lac": dawn_lake,
@@ -297,6 +380,10 @@ SCENES = {
     "mosaique": mosaic,
     "culte": worship,
     "etude": study,
+    "enfants": children,
+    "priere": prayer,
+    "louange": praise,
+    "chemin": path_villages,
 }
 
 

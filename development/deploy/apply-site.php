@@ -47,6 +47,9 @@ lhc_site_say( "Site: $lhc_host" );
 // The content comes from the reviewed repository files: keep the block markup as is.
 kses_remove_filters();
 
+// Pages this script never changes: the homepage stays as it is on staging (Project Coordinator, 2026-12-08).
+$lhc_keep = array( 'accueil' );
+
 // Page slug => source file, template, shown in the main menu (D-018, D-022).
 $lhc_pages = array(
 	'accueil'    => array( '01-accueil.html', 'page-full-width', true ),
@@ -108,7 +111,9 @@ foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 		continue;
 	}
 	$lhc_editor = (int) get_post_meta( $lhc_post->ID, '_edit_last', true );
-	if ( $lhc_editor && ! in_array( $lhc_slug, $lhc_force, true ) ) {
+	if ( in_array( $lhc_slug, $lhc_keep, true ) ) {
+		lhc_site_say( "KEEP   /$lhc_slug/ is not modified by this script (Project Coordinator, 2026-12-08)." );
+	} elseif ( $lhc_editor && ! in_array( $lhc_slug, $lhc_force, true ) ) {
 		$lhc_user      = get_userdata( $lhc_editor );
 		$lhc_skipped[] = $lhc_slug;
 		lhc_site_say( "SKIP   /$lhc_slug/ edited in WordPress by " . ( $lhc_user ? $lhc_user->user_login : "user $lhc_editor" ) . " (last change {$lhc_post->post_modified}); not changed." );

@@ -146,3 +146,12 @@ From `export-pages` (ref `e40d440`, 20:07 UTC), the team's staging pages were br
 - **Contact (David):** his introduction; "Tous les dimanches @10h" written as "tous les dimanches à 10h00"; empty heading removed.
 - Team images are referenced by `/wp-content/uploads/2026/…` paths: they exist on staging only and must be uploaded again on production.
 - Category IDs in the lists (Événements 3, Ressources 4) are those of staging; check them before a production transfer.
+
+### Second round (2026-12-08, Salomon: "ne modifie pas la page d'accueil", use lepharebukavu.org, free images)
+
+- **Accueil is never changed by `apply-site.php`** (`$lhc_keep`); `Doc/content/pages/01-accueil.html` is back to the version that is on staging (commit `9929b6e`), so Git matches staging for the homepage.
+- **Content inspired by https://lepharebukavu.org** (Le Phare Bukavu, REACH DRC), read on 2026-12-08: only its general texts were adapted to Bujumbura ("une famille biblique en mission", small groups lived in community, teaching and training, evangelism in surrounding villages, children's Sunday school, praying together, serving the body of Christ). Bukavu facts (history, numbers, campuses, times, football clinic, internship length) were **not** reused. The adapted texts are marked "[Textes provisoires, à valider par l’Église]" or "[Texte provisoire]":
+  - À propos: new section "Une famille biblique en mission";
+  - Ministères: rewritten (Enseigner, Former, Envoyer; "La vie de l’Église": culte, petits groupes, enfants, prière);
+  - Événements: card texts; Contact: card "Prions ensemble".
+- **Four new original illustrations** (`illustrations.py`): `enfants`, `priere`, `louange`, `chemin`; added to the `MEDIA` list of `lhc-steps.sh`.
