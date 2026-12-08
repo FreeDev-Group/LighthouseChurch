@@ -243,6 +243,25 @@ site)
   ls -l "$WP/wp-content/uploads/lhc"
   check_site
   ;;
+render-check)
+  # Staging only, read-only: fetches each page with the team login and reports what a visitor gets: H1 count,
+  # menu links, header Donner button, footer phone, PHP notices, and the HTTP status of every image of the page.
+  staging_only "$step"; [ -f "$HTLOGIN" ] || { echo "no HTTP login file"; exit 1; }
+  u=$(sed -n 's/^login=//p' "$HTLOGIN"); p=$(sed -n 's/^password=//p' "$HTLOGIN"); T=$(mktemp -d)
+  get() { printf 'user = "%s:%s"\n' "$u" "$p" | curl -s -K - --max-time 30 -o "$2" -w '%{http_code}' "$1"; }
+  for s in / /a-propos/ /ministeres/ /evenements/ /ressources/ /actualites/ /galerie/ /donner/ /contact/; do
+    code=$(get "$URL$s" "$T/page.html")
+    nav=$(tr '\n' ' ' < "$T/page.html" | sed 's|.*aria-label="Menu principal"||; s|</nav>.*||' | grep -o 'wp-block-navigation-item__label">[^<]*' | sed 's/.*">//' | tr '\n' ',')
+    printf '%s %s | h1=%s | menu=%s | button-donner=%s | phone=%s | php-notice=%s\n' "$s" "$code" \
+      "$(grep -o '<h1' "$T/page.html" | wc -l)" "$nav" "$(grep -c 'href="[^"]*/donner/"' "$T/page.html")" \
+      "$(grep -c '+00 900000009' "$T/page.html")" "$(grep -ciE '(fatal error|warning|notice|deprecated)</b>:' "$T/page.html")"
+    for img in $(grep -oE 'src="[^"]+\.(jpg|jpeg|png|webp|svg)"' "$T/page.html" | sed 's/^src="//;s/"$//' | sort -u); do
+      case "$img" in /*) img="$URL$img" ;; esac
+      printf '   img %s %s\n' "$(get "$img" /dev/null)" "${img#"$URL"}"
+    done
+  done
+  rm -rf "$T"; unset p
+  ;;
 protect)
   # Staging only: HTTP login on the whole site (the ACME challenge and wp-cron.php stay reachable) and
   # an X-Robots-Tag header. The password is generated here, stored in a private file and never printed.
