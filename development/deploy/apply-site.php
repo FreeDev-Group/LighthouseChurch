@@ -2,12 +2,13 @@
 /**
  * Applies the reviewed site layout to the STAGING site (never production).
  *
- *   wp eval-file apply-site.php <pages-dir> <media-dir> <footer-file>
+ *   wp eval-file apply-site.php <pages-dir> <media-dir> <footer-file> [<force-slugs>]
  *
  * - Copies the illustrations of <media-dir> (*.jpg) to wp-content/uploads/lhc/ and registers them in the
  *   Media Library once (page markup refers to them by the site-independent path /wp-content/uploads/lhc/<name>.jpg).
  * - Replaces the content of the nine pages with the files of <pages-dir> (Doc/content/pages/); WordPress keeps
- *   the previous content as a revision. Sets the page templates.
+ *   the previous content as a revision. Sets the page templates. A page someone edited in WordPress is skipped
+ *   (it is that person's work) unless its slug is in <force-slugs> (comma-separated).
  * - Rebuilds "Menu principal" without "Donner" (D-022); the header "Donner" button is part of the theme and stays.
  * - Replaces the footer template part customisation with <footer-file>.
  *
@@ -38,7 +39,9 @@ if ( count( $args ) < 3 ) {
 	lhc_site_say( 'Use: wp eval-file apply-site.php <pages-dir> <media-dir> <footer-file>' );
 	exit( 1 );
 }
-list( $lhc_pages_dir, $lhc_media_dir, $lhc_footer_file ) = array_map( 'untrailingslashit', $args );
+list( $lhc_pages_dir, $lhc_media_dir, $lhc_footer_file ) = array_map( 'untrailingslashit', array_slice( $args, 0, 3 ) );
+// Optional 4th argument: comma-separated slugs of team-edited pages that may be overwritten anyway.
+$lhc_force = isset( $args[3] ) ? array_filter( explode( ',', $args[3] ) ) : array();
 lhc_site_say( "Site: $lhc_host" );
 
 // The content comes from the reviewed repository files: keep the block markup as is.
@@ -93,8 +96,10 @@ foreach ( glob( "$lhc_media_dir/*.jpg" ) as $lhc_source ) {
 	lhc_site_say( "MEDIA  $lhc_name added (ID $lhc_id)" );
 }
 
-// 2. Pages.
-$lhc_menu = array();
+// 2. Pages. A page a person has edited in WordPress (it has an "_edit_last" user) belongs to that person's task
+// (CLAUDE.md §6): it is skipped unless its slug is listed in <force-slugs>. It keeps its menu entry either way.
+$lhc_menu    = array();
+$lhc_skipped = array();
 foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 	list( $lhc_file, $lhc_template, $lhc_in_menu ) = $lhc_page;
 	$lhc_post = get_page_by_path( $lhc_slug, OBJECT, 'page' );
@@ -102,32 +107,39 @@ foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 		lhc_site_say( "ERROR  page /$lhc_slug/ not found; nothing else changed for it." );
 		continue;
 	}
-	$lhc_path = "$lhc_pages_dir/$lhc_file";
-	if ( ! is_readable( $lhc_path ) ) {
-		lhc_site_say( "ERROR  $lhc_path not found." );
-		exit( 1 );
-	}
-	wp_save_post_revision( $lhc_post->ID );
-	$lhc_result = wp_update_post(
-		wp_slash(
-			array(
-				'ID'           => $lhc_post->ID,
-				'post_content' => file_get_contents( $lhc_path ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			)
-		),
-		true
-	);
-	if ( is_wp_error( $lhc_result ) ) {
-		lhc_site_say( "ERROR  /$lhc_slug/: " . $lhc_result->get_error_message() );
-		exit( 1 );
-	}
-	// Stored as the editor does; wp_update_post() rejects theme templates from the command line.
-	if ( $lhc_template ) {
-		update_post_meta( $lhc_post->ID, '_wp_page_template', $lhc_template );
+	$lhc_editor = (int) get_post_meta( $lhc_post->ID, '_edit_last', true );
+	if ( $lhc_editor && ! in_array( $lhc_slug, $lhc_force, true ) ) {
+		$lhc_user      = get_userdata( $lhc_editor );
+		$lhc_skipped[] = $lhc_slug;
+		lhc_site_say( "SKIP   /$lhc_slug/ edited in WordPress by " . ( $lhc_user ? $lhc_user->user_login : "user $lhc_editor" ) . " (last change {$lhc_post->post_modified}); not changed." );
 	} else {
-		delete_post_meta( $lhc_post->ID, '_wp_page_template' );
+		$lhc_path = "$lhc_pages_dir/$lhc_file";
+		if ( ! is_readable( $lhc_path ) ) {
+			lhc_site_say( "ERROR  $lhc_path not found." );
+			exit( 1 );
+		}
+		wp_save_post_revision( $lhc_post->ID );
+		$lhc_result = wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $lhc_post->ID,
+					'post_content' => file_get_contents( $lhc_path ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $lhc_result ) ) {
+			lhc_site_say( "ERROR  /$lhc_slug/: " . $lhc_result->get_error_message() );
+			exit( 1 );
+		}
+		// Stored as the editor does; wp_update_post() rejects theme templates from the command line.
+		if ( $lhc_template ) {
+			update_post_meta( $lhc_post->ID, '_wp_page_template', $lhc_template );
+		} else {
+			delete_post_meta( $lhc_post->ID, '_wp_page_template' );
+		}
+		lhc_site_say( "PAGE   /$lhc_slug/ updated (ID {$lhc_post->ID}, template " . ( $lhc_template ? $lhc_template : 'default' ) . ')' );
 	}
-	lhc_site_say( "PAGE   /$lhc_slug/ updated (ID {$lhc_post->ID}, template " . ( $lhc_template ? $lhc_template : 'default' ) . ')' );
 	if ( $lhc_in_menu ) {
 		$lhc_menu[] = sprintf(
 			'<!-- wp:navigation-link %s /-->',
@@ -143,6 +155,9 @@ foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 			)
 		);
 	}
+}
+if ( $lhc_skipped ) {
+	lhc_site_say( 'Skipped (edited by the team): ' . implode( ' ', $lhc_skipped ) );
 }
 
 // 3. Main menu.

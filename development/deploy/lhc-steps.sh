@@ -235,7 +235,8 @@ site)
   for f in $PAGES; do curl -sSf -o "$R/pages/$f.html" "$SRC/Doc/content/pages/$f.html" || exit 1; done
   for f in $MEDIA; do curl -sSf -o "$R/media/$f.jpg" "$SRC/Doc/content/media/$f.jpg" || exit 1; done
   (cd "$R" && sha256sum apply-site.php footer-final.html pages/*.html media/*.jpg)
-  w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" || exit 1
+  # Pages edited by the team in WordPress are skipped; LHC_FORCE=slug,slug overwrites them (Salomon's decision only).
+  w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" "$LHC_FORCE" || exit 1
   w litespeed-purge all 2>/dev/null || true; w cache flush
   w post list --post_type=page --fields=ID,post_name,post_modified
   for s in $SLUGS; do printf '%s template=%s\n' "$s" "$(w post meta get "$(page_id "$s")" _wp_page_template 2>/dev/null)"; done

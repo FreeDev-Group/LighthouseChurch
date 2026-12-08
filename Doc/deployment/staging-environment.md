@@ -99,7 +99,7 @@ All steps run from short-lived cron jobs (see the header of `lhc-steps.sh` and `
 | `check` | read-only: core checksums, pages, reading settings, HTTP codes with and without login, `X-Robots-Tag` |
 | `protect` | HTTP login and `X-Robots-Tag` (idempotent) |
 | `theme-copy`, `pages`, `setup`, `footer` | initial build (done on 2026-11-10) |
-| `site` | applies the reviewed layout of `LHC_REF` with `apply-site.php`: the nine pages and their templates, the illustrations, "Menu principal" without Donner (D-022) and the footer; refuses to run without a staging backup made less than 3 hours earlier; WordPress keeps the previous page content as revisions |
+| `site` | applies the reviewed layout of `LHC_REF` with `apply-site.php`: the nine pages and their templates, the illustrations, "Menu principal" without Donner (D-022) and the footer; refuses to run without a staging backup made less than 3 hours earlier; a page someone edited in WordPress is skipped (it belongs to that person's task) unless `LHC_FORCE=<slug>,<slug>` is set on Salomon's decision; WordPress keeps the previous page content as revisions |
 | `accounts` | Editor accounts of the mentees (existing accounts are not changed) |
 | `backup` | files and database backup into `~/lhc-backups-staging/` |
 | `restore-full` | full restore test of the latest staging backup over staging |
