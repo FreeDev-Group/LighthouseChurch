@@ -133,4 +133,4 @@ Salomon asked to: apply the layout to every page except Accueil, building on wha
   1. `env LHC_SITE=staging LHC_REF=<sha> bash /home/u628308143/lhc-ops/lhc-steps.sh export-pages` and `export-revisions` (read-only: the team pages, and their last human revision if a `site` run already replaced them).
   2. Merge the team's work with the new layout in `Doc/content/pages/` (Git, reviewed), keeping their texts and photos.
   3. `backup.<date>`, then `site` with `LHC_FORCE=evenements,ressources,galerie,donner,contact` placed after `env`, then `posts`, then `render-check`.
-- 2026-12-08 19:2x UTC: another session created six cron jobs for these steps all at once, without `env` and before step 2. Whether any of them ran is being checked; if `site` ran, the team versions remain in the WordPress revisions (`export-revisions`) and in backup `20261208-181403`.
+- 2026-12-08 19:2x UTC: another session created six cron jobs for these steps all at once, without `env`. Checked and deleted at 19:5x UTC: only the script download ran; the five steps failed to start (`timeout: failed to run command 'LHC_SITE=staging'`). Nothing changed on staging.
