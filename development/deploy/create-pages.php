@@ -22,17 +22,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 $lhc_mode = isset( $args[0] ) ? $args[0] : 'dry-run';
 $lhc_dir  = isset( $args[1] ) ? rtrim( $args[1], '/' ) : dirname( __DIR__, 2 ) . '/Doc/content/pages';
 
-// Menu order follows Doc/website-navigation.md §2 and decision D-018.
+// Menu order follows Doc/website-navigation.md §2 and decision D-018 ("Donner" left out of the menu: D-022).
+// Templates as applied by apply-site.php: Actualités (posts page) keeps the default template.
 $lhc_pages = array(
 	array( 'file' => '01-accueil.html', 'title' => 'Accueil', 'slug' => 'accueil', 'template' => 'page-full-width' ),
-	array( 'file' => '02-a-propos.html', 'title' => 'À propos', 'slug' => 'a-propos', 'template' => '' ),
-	array( 'file' => '03-ministeres.html', 'title' => 'Ministères', 'slug' => 'ministeres', 'template' => '' ),
-	array( 'file' => '04-evenements.html', 'title' => 'Événements', 'slug' => 'evenements', 'template' => '' ),
-	array( 'file' => '05-ressources.html', 'title' => 'Ressources', 'slug' => 'ressources', 'template' => '' ),
+	array( 'file' => '02-a-propos.html', 'title' => 'À propos', 'slug' => 'a-propos', 'template' => 'page-full-width' ),
+	array( 'file' => '03-ministeres.html', 'title' => 'Ministères', 'slug' => 'ministeres', 'template' => 'page-full-width' ),
+	array( 'file' => '04-evenements.html', 'title' => 'Événements', 'slug' => 'evenements', 'template' => 'page-full-width' ),
+	array( 'file' => '05-ressources.html', 'title' => 'Ressources', 'slug' => 'ressources', 'template' => 'page-full-width' ),
 	array( 'file' => '06-actualites.html', 'title' => 'Actualités', 'slug' => 'actualites', 'template' => '' ),
-	array( 'file' => '07-galerie.html', 'title' => 'Galerie', 'slug' => 'galerie', 'template' => '' ),
-	array( 'file' => '08-donner.html', 'title' => 'Donner', 'slug' => 'donner', 'template' => '' ),
-	array( 'file' => '09-contact.html', 'title' => 'Contact', 'slug' => 'contact', 'template' => '' ),
+	array( 'file' => '07-galerie.html', 'title' => 'Galerie', 'slug' => 'galerie', 'template' => 'page-full-width' ),
+	array( 'file' => '08-donner.html', 'title' => 'Donner', 'slug' => 'donner', 'template' => 'page-full-width' ),
+	array( 'file' => '09-contact.html', 'title' => 'Contact', 'slug' => 'contact', 'template' => 'page-full-width' ),
 );
 $lhc_menu_title = 'Menu principal';
 
@@ -145,7 +146,11 @@ foreach ( $lhc_pages as $page ) {
 		lhc_say( "STOP   /{$page['slug']}/ is missing or not published; menu not created." );
 		exit( 1 );
 	}
-	$url         = 'accueil' === $page['slug'] ? '/' : "/{$page['slug']}/";
+	// D-022: "Donner" is reached through the header button, not the main menu.
+	if ( 'donner' === $page['slug'] ) {
+		continue;
+	}
+	$url        = 'accueil' === $page['slug'] ? '/' : "/{$page['slug']}/";
 	$lhc_links[] = sprintf(
 		'<!-- wp:navigation-link %s /-->',
 		wp_json_encode(

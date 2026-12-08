@@ -27,6 +27,7 @@ SRC="https://raw.githubusercontent.com/FreeDev-Group/LighthouseChurch/$LHC_REF"
 SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
 PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
+MEDIA="aube-lac bible-lumiere communaute culte etude lampe mosaique phare-nuit ville-collines"  # Doc/content/media/*.jpg
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
 # Reference theme ZIP 0.1.0 (CI run 2, commit 752833c), kept on the server by the production "theme" step.
 THEME_ZIP="$HOME/lhc-ops/work/a/lighthouse-church-0.1.0.zip"
@@ -220,6 +221,26 @@ footer)
   sha256sum "$S/apply-home.php" "$S/drafts/"*.html
   w eval-file "$S/apply-home.php" apply "$S/drafts"
   w litespeed-purge all 2>/dev/null || true; w cache flush
+  ;;
+site)
+  # Staging only: applies the reviewed layout of LHC_REF with apply-site.php (pages, page templates, illustrations,
+  # main menu without "Donner" (D-022), footer). Needs a staging backup made less than 3 hours earlier.
+  staging_only "$step"
+  last=$(cat "$S/last-backup" 2>/dev/null)
+  [ -n "$last" ] && [ -n "$(find "$last" -maxdepth 0 -mmin -180 2>/dev/null)" ] || { echo "refused: run a staging backup first (none in the last 3 hours)"; exit 1; }
+  echo "backup: $last"
+  R="$S/site/$LHC_REF"; mkdir -p "$R/pages" "$R/media"
+  curl -sSf -o "$R/apply-site.php" "$SRC_DEPLOY/apply-site.php" || exit 1
+  curl -sSf -o "$R/footer-final.html" "$SRC_DEPLOY/drafts/footer-final.html" || exit 1
+  for f in $PAGES; do curl -sSf -o "$R/pages/$f.html" "$SRC/Doc/content/pages/$f.html" || exit 1; done
+  for f in $MEDIA; do curl -sSf -o "$R/media/$f.jpg" "$SRC/Doc/content/media/$f.jpg" || exit 1; done
+  (cd "$R" && sha256sum apply-site.php footer-final.html pages/*.html media/*.jpg)
+  w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" || exit 1
+  w litespeed-purge all 2>/dev/null || true; w cache flush
+  w post list --post_type=page --fields=ID,post_name,post_modified
+  for s in $SLUGS; do printf '%s template=%s\n' "$s" "$(w post meta get "$(page_id "$s")" _wp_page_template 2>/dev/null)"; done
+  ls -l "$WP/wp-content/uploads/lhc"
+  check_site
   ;;
 protect)
   # Staging only: HTTP login on the whole site (the ACME challenge and wp-cron.php stay reachable) and
