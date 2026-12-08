@@ -256,6 +256,16 @@ posts)
   w litespeed-purge all 2>/dev/null || true; w cache flush
   w post list --post_type=post --fields=ID,post_status,post_name,post_title
   ;;
+export-revisions)
+  # Read-only: for each page of LHC_SLUGS (default the five team pages), prints the newest revision saved by a
+  # person (revisions made from WP-CLI have no author), i.e. the team's last version even if "site" replaced it.
+  for s in ${LHC_SLUGS:-evenements ressources galerie donner contact}; do
+    id=$(page_id "$s")
+    rev=$(w post list --post_type=revision --post_status=inherit --post_parent="$id" --orderby=ID --order=DESC --fields=ID,post_author --format=csv | awk -F, 'NR>1 && $2>0 {print $1; exit}')
+    echo "######## REVISION $s page $id revision ${rev:-none} $( [ -n "$rev" ] && w post get "$rev" --field=post_date) by $( [ -n "$rev" ] && w user get "$(w post get "$rev" --field=post_author)" --field=user_login)"
+    [ -n "$rev" ] && w post get "$rev" --field=post_content; echo; echo "######## END $s"
+  done
+  ;;
 export-pages)
   # Read-only: prints the stored block markup of the team's pages (LHC_SLUGS, default the five pages edited on
   # staging) and the Media Library details of the attachments, so their work can be brought into Git.

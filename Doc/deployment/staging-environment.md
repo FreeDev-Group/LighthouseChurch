@@ -101,6 +101,7 @@ All steps run from short-lived cron jobs (see the header of `lhc-steps.sh` and `
 | `theme-copy`, `pages`, `setup`, `footer` | initial build (done on 2026-11-10) |
 | `site` | applies the reviewed layout of `LHC_REF` with `apply-site.php`: the nine pages and their templates, the illustrations, "Menu principal" without Donner (D-022) and the footer; refuses to run without a staging backup made less than 3 hours earlier; a page someone edited in WordPress is skipped (it belongs to that person's task) unless `LHC_FORCE=<slug>,<slug>` is set on Salomon's decision; WordPress keeps the previous page content as revisions |
 | `posts` | publishes the example articles of `Doc/content/posts/` (each marked « [Article d’exemple — à remplacer] », with an illustration as featured image); articles edited by the team are left alone |
+| `export-revisions` | read-only: the newest revision saved by a person for each team page (their version even after `site` replaced it) |
 | `export-pages` | read-only: prints the stored markup of staging pages (`LHC_SLUGS`, default the five team pages) and the Media Library list, to bring the team's work into Git |
 | `render-check` | read-only: each page as a visitor gets it with the team login (H1 count, menu entries, header Donner button, footer phone, PHP notices, HTTP status of every image) |
 | `accounts` | Editor accounts of the mentees (existing accounts are not changed) |
@@ -128,4 +129,8 @@ Requested by Salomon on 2026-12-08: give the site its final shape, remove "Donne
 Salomon asked to: apply the layout to every page except Accueil, building on what Alain and David already did on staging; publish the e-mail address, remove the `[À CONFIRMER]` markers and show the address as "Bujumbura" (D-024); add replaceable example articles to Actualités; then ask the team for pull requests.
 
 - Done in Git: markers removed and e-mail added (pages, footer); four example articles in `Doc/content/posts/` with `apply-posts.php` and the `posts` step; `export-pages` step.
-- Still to do on staging: `export-pages` (read the team pages), merge them with the new layout in `Doc/content/pages/`, then `backup`, `site` with `LHC_FORCE=evenements,ressources,galerie,donner,contact`, `posts`, `render-check`. Accueil on staging differs from Git only by the removed markers.
+- Still to do on staging, **one cron job at a time, in this order, each started only after the previous output was read** (every command starts with `env`; `<sha>` is the commit that holds the merged pages):
+  1. `env LHC_SITE=staging LHC_REF=<sha> bash /home/u628308143/lhc-ops/lhc-steps.sh export-pages` and `export-revisions` (read-only: the team pages, and their last human revision if a `site` run already replaced them).
+  2. Merge the team's work with the new layout in `Doc/content/pages/` (Git, reviewed), keeping their texts and photos.
+  3. `backup.<date>`, then `site` with `LHC_FORCE=evenements,ressources,galerie,donner,contact` placed after `env`, then `posts`, then `render-check`.
+- 2026-12-08 19:2x UTC: another session created six cron jobs for these steps all at once, without `env` and before step 2. Whether any of them ran is being checked; if `site` ran, the team versions remain in the WordPress revisions (`export-revisions`) and in backup `20261208-181403`.
