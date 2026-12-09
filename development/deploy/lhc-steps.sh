@@ -460,14 +460,20 @@ img-fetch)
   # wp-content/uploads/lhc-candidates/ (behind the team login, not in the Media Library) so they can be compared.
   staging_only "$step"
   D="$WP/wp-content/uploads/lhc-candidates"; mkdir -p "$D"
-  curl -sSf -o "$S/photo-candidates.tsv" "$SRC_DEPLOY/photo-candidates.tsv" || exit 1
+  L="${LHC_LIST:-photo-candidates.tsv}"; curl -sSf -o "$S/$L" "$SRC_DEPLOY/$L" || exit 1
   ok=0; ko=0
   while IFS=$'\t' read -r key url rest; do
     [ -n "$key" ] || continue; [ -s "$D/$key.jpg" ] && { ok=$((ok+1)); continue; }
-    if curl -sSfL --max-time 60 -A "$UA" -o "$D/$key.jpg" "$url"; then ok=$((ok+1)); else ko=$((ko+1)); rm -f "$D/$key.jpg"; echo "failed $key"; fi
+    big="${url/img-thumbs\/960w/img-thumbs\/1920w}"
+    if curl -sSfL --max-time 60 -A "$UA" -o "$D/$key.jpg" "$big" || curl -sSfL --max-time 60 -A "$UA" -o "$D/$key.jpg" "$url"; then ok=$((ok+1)); else ko=$((ko+1)); rm -f "$D/$key.jpg"; echo "failed $key"; fi
     sleep 1
-  done < "$S/photo-candidates.tsv"
+  done < "$S/$L"
+  for f in "$D"/photo-*.jpg; do [ -f "$f" ] && echo "$(basename "$f") $(php -r 'echo implode("x", array_slice(getimagesize($argv[1]), 0, 2));' "$f") $(stat -c %s "$f")"; done
   echo "downloaded $ok, failed $ko"; ls "$D" | head -300 | tr '\n' ' '; echo
+  ;;
+img-clean)
+  # Staging only: removes the downloaded photo candidates (they were never in the Media Library).
+  staging_only "$step"; rm -rf "$WP/wp-content/uploads/lhc-candidates"; ls "$WP/wp-content/uploads"
   ;;
 img-delete)
   # Removes the rejected first candidates (watermarked previews), imported by img-import on 2026-10-25.
