@@ -1,0 +1,10 @@
+/* LHC header: the main menu opens from a button below 1200px, so it never wraps onto two lines. */
+@media (min-width: 600px) and (max-width: 1199.98px) {
+	header .wp-block-navigation__responsive-container-open:not(.always-shown) { display: flex; }
+	header .wp-block-navigation__responsive-container:not(.hidden-by-default):not(.is-menu-open) { display: none; }
+}
+header .wp-block-site-logo { flex-shrink: 0; }
+/* Open menu: readable links with room around them. */
+header .wp-block-navigation__responsive-container.is-menu-open { padding: var(--wp--preset--spacing--50); }
+header .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content { align-items: flex-start; gap: 1rem; }
+header .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation-item { font-size: 1.25rem; }

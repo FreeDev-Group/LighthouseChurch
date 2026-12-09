@@ -233,9 +233,12 @@ site)
   R="$S/site/$LHC_REF"; mkdir -p "$R/pages" "$R/media"
   curl -sSf -o "$R/apply-site.php" "$SRC_DEPLOY/apply-site.php" || exit 1
   curl -sSf -o "$R/footer-final.html" "$SRC_DEPLOY/drafts/footer-final.html" || exit 1
+  curl -sSf -o "$R/header-final.html" "$SRC_DEPLOY/drafts/header-final.html" || exit 1
+  curl -sSf -o "$R/custom.css" "$SRC_DEPLOY/drafts/custom.css" || exit 1
+  curl -sSf -o "$R/media/logo.png" "$SRC/Doc/content/media/logo.png" || exit 1
   for f in $PAGES; do curl -sSf -o "$R/pages/$f.html" "$SRC/Doc/content/pages/$f.html" || exit 1; done
   for f in $MEDIA; do curl -sSf -o "$R/media/$f.jpg" "$SRC/Doc/content/media/$f.jpg" || exit 1; done
-  (cd "$R" && sha256sum apply-site.php footer-final.html pages/*.html media/*.jpg)
+  (cd "$R" && sha256sum apply-site.php header-final.html footer-final.html custom.css pages/*.html media/*)
   # Pages edited by the team in WordPress are skipped; LHC_FORCE=slug,slug overwrites them (Salomon's decision only).
   w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" "$LHC_FORCE" || exit 1
   w litespeed-purge all 2>/dev/null || true; w cache flush
@@ -442,13 +445,14 @@ verify-user-delete)
   w user list --fields=ID,user_login,roles
   ;;
 img-search)
-  # Candidate photos under CC0 or Public Domain Mark from the Openverse API (no attribution required).
-  # rawpixel previews are watermarked: only Wikimedia Commons and StockSnap originals.
-  prod_only "$step"
-  for q in "lighthouse" "lighthouse night" "lighthouse sunset" "bible" "open bible" "praying" "worship" "church interior" "candle" "sunrise" "Bujumbura" "Burundi"; do
+  # Read-only: candidate photos under CC0 from the Openverse API (no attribution required). Queries in LHC_Q,
+  # separated by commas. rawpixel previews are watermarked: only Wikimedia Commons and StockSnap originals.
+  IFS=',' read -r -a qs <<< "${LHC_Q:-lighthouse,bible,praying,worship,church interior,candle,sunrise,Bujumbura,Burundi}"
+  for q in "${qs[@]}"; do
     echo "## $q"
-    curl -sSfG "https://api.openverse.org/v1/images/" --data-urlencode "q=$q" -d license=cc0 -d source=wikimedia,stocksnap -d size=large -d page_size=8 -d mature=false |
-      php -r '$d = json_decode(stream_get_contents(STDIN), true); foreach ($d["results"] ?? [] as $r) { echo implode(" | ", [$r["width"]."x".$r["height"], $r["license"], $r["title"], $r["creator"], $r["url"], $r["foreign_landing_url"]]), "\n"; }'
+    curl -sSfG "https://api.openverse.org/v1/images/" --data-urlencode "q=$q" -d license=cc0 -d source=stocksnap,wikimedia -d page_size=12 -d mature=false |
+      php -r '$d = json_decode(stream_get_contents(STDIN), true); foreach ($d["results"] ?? [] as $r) { echo implode(" | ", [$r["width"]."x".$r["height"], $r["license"], $r["source"], $r["title"], $r["creator"], $r["url"], $r["foreign_landing_url"]]), "\n"; }'
+    sleep 2
   done
   ;;
 img-delete)
