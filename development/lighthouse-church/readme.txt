@@ -2,7 +2,7 @@
 Contributors: FreeDEV
 Requires at least: 6.6
 Requires PHP: 7.4
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,10 @@ In theme.json (palette, fonts, font sizes, spacing, element and block styles)
 and in styles/sections/ (section styles: night, sand, card).
 
 == Changelog ==
+
+= 0.1.2 =
+* Small front-end script (assets/js/theme.js, no dependency, deferred): header shadow on scroll, reveal on scroll for sections and cards, back-to-top button. Works without JavaScript and respects reduced motion.
+* Sticky header, gold underline for the current menu item, gentle hero text animation, card hover lift.
 
 = 0.1.1 =
 * Colour palette "Navy Blue, Warm Ivory, Soft Gold" (navy #142A35, navy shade #203B47, soft gold #D5AA62, warm ivory #F7F5EF, white, anthracite #30383C, with derived slate, deep gold, mist and line tones checked for WCAG 2.2 AA).
