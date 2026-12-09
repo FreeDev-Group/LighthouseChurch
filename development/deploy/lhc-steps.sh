@@ -27,7 +27,7 @@ SRC="https://raw.githubusercontent.com/FreeDev-Group/LighthouseChurch/$LHC_REF"
 SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
 PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
-MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines"  # Doc/content/media/*.jpg
+MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines photo-bible photo-bible-ouverte photo-bougie photo-bougies photo-bujumbura photo-chemin photo-communaute photo-culte photo-enfants photo-etude photo-etude-groupe photo-lac photo-louange photo-phare photo-priere"  # Doc/content/media/*.jpg
 POSTS="01-bienvenue 02-culte-du-dimanche 03-groupes-etude-biblique 04-ressource-lecture"  # Doc/content/posts/*.html
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
 # Reference theme ZIP 0.1.0 (CI run 2, commit 752833c), kept on the server by the production "theme" step.
@@ -236,6 +236,7 @@ site)
   curl -sSf -o "$R/header-final.html" "$SRC_DEPLOY/drafts/header-final.html" || exit 1
   curl -sSf -o "$R/custom.css" "$SRC_DEPLOY/drafts/custom.css" || exit 1
   curl -sSf -o "$R/media/logo.png" "$SRC/Doc/content/media/logo.png" || exit 1
+  curl -sSf -o "$R/media/credits.tsv" "$SRC/Doc/content/media/credits.tsv" || exit 1
   for f in $PAGES; do curl -sSf -o "$R/pages/$f.html" "$SRC/Doc/content/pages/$f.html" || exit 1; done
   for f in $MEDIA; do curl -sSf -o "$R/media/$f.jpg" "$SRC/Doc/content/media/$f.jpg" || exit 1; done
   (cd "$R" && sha256sum apply-site.php header-final.html footer-final.html custom.css pages/*.html media/*)

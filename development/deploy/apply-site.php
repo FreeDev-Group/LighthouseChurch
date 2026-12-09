@@ -69,6 +69,14 @@ require_once ABSPATH . 'wp-admin/includes/image.php';
 $lhc_uploads = wp_upload_dir();
 $lhc_target  = trailingslashit( $lhc_uploads['basedir'] ) . 'lhc';
 wp_mkdir_p( $lhc_target );
+// Photos from free sources: <media-dir>/credits.tsv (name, alt, source, licence, page) gives their alt text and credit.
+$lhc_credits = array();
+if ( is_readable( "$lhc_media_dir/credits.tsv" ) ) {
+	foreach ( file( "$lhc_media_dir/credits.tsv", FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $lhc_line ) {
+		$lhc_c                    = explode( "\t", $lhc_line );
+		$lhc_credits[ $lhc_c[0] ] = $lhc_c;
+	}
+}
 foreach ( glob( "$lhc_media_dir/*.jpg" ) as $lhc_source ) {
 	$lhc_name = basename( $lhc_source );
 	$lhc_file = "$lhc_target/$lhc_name";
@@ -87,15 +95,21 @@ foreach ( glob( "$lhc_media_dir/*.jpg" ) as $lhc_source ) {
 		lhc_site_say( "MEDIA  $lhc_name updated (ID {$lhc_existing[0]})" );
 		continue;
 	}
+	$lhc_c  = isset( $lhc_credits[ basename( $lhc_name, '.jpg' ) ] ) ? $lhc_credits[ basename( $lhc_name, '.jpg' ) ] : null;
 	$lhc_id = wp_insert_attachment(
 		array(
 			'post_mime_type' => 'image/jpeg',
-			'post_title'     => 'Illustration ' . basename( $lhc_name, '.jpg' ),
-			'post_content'   => 'Illustration originale créée pour le site (Doc/content/media/illustrations.py), à remplacer par des photos approuvées de l’Église.',
+			'post_title'     => $lhc_c ? $lhc_c[1] : 'Illustration ' . basename( $lhc_name, '.jpg' ),
+			'post_content'   => $lhc_c
+				? "Photo libre de droits (licence {$lhc_c[3]}), ne représente pas LightHouse Church. Source : {$lhc_c[2]} — {$lhc_c[4]}"
+				: 'Illustration originale créée pour le site (Doc/content/media/illustrations.py), à remplacer par des photos approuvées de l’Église.',
 			'post_status'    => 'inherit',
 		),
 		$lhc_file
 	);
+	if ( $lhc_c ) {
+		update_post_meta( $lhc_id, '_wp_attachment_image_alt', $lhc_c[1] );
+	}
 	wp_update_attachment_metadata( $lhc_id, wp_generate_attachment_metadata( $lhc_id, $lhc_file ) );
 	lhc_site_say( "MEDIA  $lhc_name added (ID $lhc_id)" );
 }
