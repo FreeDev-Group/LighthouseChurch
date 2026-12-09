@@ -184,16 +184,17 @@
 				},
 				":hover": {
 					"color": {
-						"background": "var:preset|color|primary-2",
-						"text": "var:preset|color|base"
+						"background": "var:preset|color|accent",
+						"text": "var:preset|color|primary"
 					},
-					"border": { "color": "var:preset|color|primary-2" }
+					"border": { "color": "var:preset|color|accent" }
 				},
 				":focus": {
 					"color": {
-						"background": "var:preset|color|primary-2",
-						"text": "var:preset|color|base"
-					}
+						"background": "var:preset|color|accent",
+						"text": "var:preset|color|primary"
+					},
+					"border": { "color": "var:preset|color|accent" }
 				}
 			},
 			"caption": {

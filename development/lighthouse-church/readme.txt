@@ -2,7 +2,7 @@
 Contributors: FreeDEV
 Requires at least: 6.6
 Requires PHP: 7.4
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ In theme.json (palette, fonts, font sizes, spacing, element and block styles)
 and in styles/sections/ (section styles: night, sand, card).
 
 == Changelog ==
+
+= 0.1.3 =
+* Clearer clickable items: buttons rise with a shadow and change colour on hover and keyboard focus (navy and gold swap, outline buttons fill in), gold underline on text links, article cards react as a whole, zoom cursor on gallery pictures. Static cards no longer move.
 
 = 0.1.2 =
 * Small front-end script (assets/js/theme.js, no dependency, deferred): header shadow on scroll, reveal on scroll for sections and cards, back-to-top button. Works without JavaScript and respects reduced motion.
