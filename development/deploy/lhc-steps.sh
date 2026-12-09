@@ -450,7 +450,7 @@ img-search)
   IFS=',' read -r -a qs <<< "${LHC_Q:-lighthouse,bible,praying,worship,church interior,candle,sunrise,Bujumbura,Burundi}"
   for q in "${qs[@]}"; do
     echo "## $q"
-    curl -sSfG "https://api.openverse.org/v1/images/" --data-urlencode "q=$q" -d license=cc0 -d source=stocksnap,wikimedia -d page_size=12 -d mature=false |
+    curl -sSfG "https://api.openverse.org/v1/images/" --data-urlencode "q=$q" -d license=cc0 -d source="${LHC_SRC:-stocksnap,wikimedia}" -d page_size=20 -d mature=false |
       php -r '$d = json_decode(stream_get_contents(STDIN), true); foreach ($d["results"] ?? [] as $r) { echo implode(" | ", [$r["width"]."x".$r["height"], $r["license"], $r["source"], $r["title"], $r["creator"], $r["url"], $r["foreign_landing_url"]]), "\n"; }'
     sleep 2
   done
