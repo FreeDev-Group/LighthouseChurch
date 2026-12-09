@@ -27,7 +27,7 @@ SRC="https://raw.githubusercontent.com/FreeDev-Group/LighthouseChurch/$LHC_REF"
 SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
 PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
-MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines photo-bible photo-bible-ouverte photo-bougie photo-bougies photo-bujumbura photo-chemin photo-communaute photo-culte photo-enfants photo-etude photo-etude-groupe photo-lac photo-louange photo-phare photo-priere"  # Doc/content/media/*.jpg
+MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines photo-bible photo-bible-ouverte photo-bougie photo-bougies photo-bujumbura photo-chemin photo-communaute photo-culte photo-enfants photo-etude photo-etude-groupe photo-lac photo-louange photo-phare photo-priere photo-predication photo-enseignement photo-grandir accueil-phare-coucher accueil-bras-leves accueil-phare-soleil accueil-bible-tasse accueil-lac"  # Doc/content/media/*.jpg
 POSTS="01-bienvenue 02-culte-du-dimanche 03-groupes-etude-biblique 04-ressource-lecture"  # Doc/content/posts/*.html
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
 # Reference theme ZIP 0.1.0 (CI run 2, commit 752833c), kept on the server by the production "theme" step.

@@ -162,3 +162,10 @@ From `export-pages` (ref `e40d440`, 20:07 UTC), the team's staging pages were br
 2. `site.3` with `LHC_FORCE=evenements,ressources,galerie,donner,contact`: 13 illustrations (4 new: IDs 118–121); **Accueil kept** ("KEEP /accueil/"); the eight other pages updated (the team's previous versions stay in the WordPress revisions and in the backups); menu with eight entries; footer updated; core checksums verified.
 3. `posts.2`: four example articles published (IDs 130–133).
 4. `render-check.3`: the nine pages answer 200 with the team login, one H1 each, no PHP notice, eight menu entries and the header Donner button everywhere, footer phone on every page, every image 200 (including the team's photos).
+
+### Corrections of 2026-12-09 (prepared, not yet applied)
+
+- Header customisation (`drafts/header-final.html`), additional CSS (`drafts/custom.css`), logo (`Doc/content/media/logo.png`, the theme's lighthouse mark until the official logo is provided), footer credit "Site réalisé par FreeDEV", no `[Texte provisoire]` markers, no dash before Bible references (D-025).
+- Pages other than Accueil: CC0 photos instead of illustrations (`Doc/content/media/photo-*.jpg`, credits in `credits.tsv`); the Ressources cards use three CC0 photos instead of the "Warm Church Study Triptych" images.
+- **Accueil:** Salomon asked to bring the production homepage to staging. `Doc/content/pages/01-accueil.html` is now the production homepage (read on 2026-12-09 with `export-pages` on production, identical to `drafts/accueil-final.html`), with its six CC0 photos copied to `Doc/content/media/accueil-*.jpg` (site-independent paths) and the 2026-12-09 corrections (markers, dash, "Adresse : Bujumbura / Culte du dimanche : 10h00"). It is applied only with `LHC_FORCE=accueil,…`.
+- To apply: `backup`, then `site` with `LHC_FORCE=accueil,evenements,ressources,galerie,donner,contact`, then `posts`, then `render-check`.
