@@ -260,6 +260,11 @@ posts)
   w litespeed-purge all 2>/dev/null || true; w cache flush
   w post list --post_type=post --fields=ID,post_status,post_name,post_title
   ;;
+gs-show)
+  # Read-only: the user global styles (Site Editor > Styles) of the active theme, as stored in the database.
+  w post list --post_type=wp_global_styles --post_status=any --fields=ID,post_name,post_modified
+  for id in $(w post list --post_type=wp_global_styles --post_status=any --field=ID); do echo "## $id"; w post get "$id" --field=post_content; echo; done
+  ;;
 export-revisions)
   # Read-only: for each page of LHC_SLUGS (default the five team pages), prints the newest revision saved by a
   # person (revisions made from WP-CLI have no author), i.e. the team's last version even if "site" replaced it.
