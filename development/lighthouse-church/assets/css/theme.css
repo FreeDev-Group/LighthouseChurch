@@ -96,7 +96,7 @@
 	width: 96px;
 	max-width: 96px;
 	margin-left: 0;
-	background: linear-gradient(90deg, var(--wp--preset--color--accent) 0%, rgba(224, 162, 58, 0) 100%);
+	background: linear-gradient(90deg, var(--wp--preset--color--accent) 0%, transparent 100%);
 	opacity: 1;
 }
 
@@ -138,4 +138,13 @@
 	background-color: var(--wp--preset--color--base);
 	border-color: var(--wp--preset--color--base);
 	color: var(--wp--preset--color--primary);
+}
+
+/*
+ * Content cards: white or section-white groups inside the page (not full-width sections) get a thin border, so
+ * they stay visible on white sections and read as one family of components on ivory ones.
+ */
+:where(.wp-block-group, .wp-block-column):is(.has-white-background-color, .has-base-2-background-color):not(.alignfull) {
+	border: 1px solid var(--wp--preset--color--line);
+	border-radius: 12px;
 }

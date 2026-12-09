@@ -161,6 +161,27 @@ theme)
   w theme install "$THEME_ZIP"
   w theme list
   ;;
+theme-git)
+  # Staging only: installs the theme of LHC_REF (development/lighthouse-church, without README.md and dotfiles,
+  # as in the ZIP) after checking every file against development/deploy/theme-<version>.sha256 of the same commit.
+  # The previous theme folder is kept in $S/theme-backup-<time> (restore: move it back).
+  staging_only "$step"; [[ "$LHC_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "refused: use the full commit SHA"; exit 1; }
+  T=$(mktemp -d); dst="$WP/wp-content/themes/lighthouse-church"
+  curl -sSfL -o "$T/src.tar.gz" "https://codeload.github.com/FreeDev-Group/LighthouseChurch/tar.gz/$LHC_REF" || exit 1
+  tar xzf "$T/src.tar.gz" -C "$T" || exit 1
+  new=$(find "$T" -maxdepth 3 -type d -path '*/development/lighthouse-church' | head -1); [ -d "$new" ] || { echo "theme not found"; exit 1; }
+  rm -f "$new/README.md"; find "$new" -name '.*' -prune -exec rm -rf {} +
+  ver=$(sed -n 's/^Version: *//p' "$new/style.css"); echo "theme version $ver"
+  curl -sSf -o "$T/sums" "$SRC_DEPLOY/theme-$ver.sha256" || exit 1
+  (cd "$new" && sha256sum --quiet -c "$T/sums") || { echo "checksum mismatch: not installed"; exit 1; }
+  [ "$(cd "$new" && find . -type f | wc -l)" = "$(wc -l < "$T/sums")" ] || { echo "file count differs: not installed"; exit 1; }
+  echo "all $(wc -l < "$T/sums") files match theme-$ver.sha256"
+  bak="$S/theme-backup-$(date -u +%Y%m%d-%H%M%S)"; cp -a "$dst" "$bak" && echo "previous theme kept in $bak"
+  rm -rf "$dst.new" && cp -a "$new" "$dst.new" && mv "$dst" "$dst.old" && mv "$dst.new" "$dst" && rm -rf "$dst.old"
+  (cd "$dst" && sha256sum --quiet -c "$T/sums") && echo "installed theme verified"
+  rm -rf "$T"; w litespeed-purge all 2>/dev/null || true; w cache flush
+  w theme list
+  ;;
 theme-copy)
   # Staging only, when the reference ZIP is no longer on the server: copies the theme folder deployed on
   # production (read-only there) after checking every file against theme-0.1.0.sha256, the 36 files of the
