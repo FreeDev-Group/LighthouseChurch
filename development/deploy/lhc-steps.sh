@@ -541,6 +541,16 @@ ip-check)
   printf '%s\n' '<?php header("Cache-Control: no-store"); echo "REMOTE_ADDR=", htmlspecialchars($_SERVER["REMOTE_ADDR"] ?? "-"), "\n"; foreach ($_SERVER as $k => $v) { if (strpos($k, "HTTP_") === 0 && is_string($v) && preg_match("/^[0-9a-fA-F:., ]+$/", $v)) { echo htmlspecialchars($k), "=", htmlspecialchars($v), "\n"; } } echo "headers: ", htmlspecialchars(implode(" ", array_keys(array_filter($_SERVER, function ($k) { return strpos($k, "HTTP_") === 0; }, ARRAY_FILTER_USE_KEY)))), "\n";' > "$f"
   sleep 150; rm -f "$f"; echo "removed: $([ -e "$f" ] && echo no || echo yes)"
   ;;
+plugin-remove)
+  # Deactivates and deletes the plugins of LHC_PLUGINS (default hostinger-reach, removed on 2026-12-10 at the
+  # Project Coordinator's request, D-030). The backup taken before the step keeps the plugin files.
+  staging_or_go "$step"
+  for pl in ${LHC_PLUGINS:-hostinger-reach}; do
+    if w plugin is-installed "$pl"; then w plugin deactivate "$pl"; w plugin delete "$pl"; else echo "$pl not installed"; fi
+  done
+  w plugin list --fields=name,status,version,auto_update
+  w litespeed-purge all 2>/dev/null || true; w cache flush
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once

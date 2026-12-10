@@ -10,6 +10,6 @@ The legal notice (`Doc/content/pages/10-mentions-legales.html`, page `/mentions-
 | Publication manager: name and function | Mentions légales › Responsable de la publication | "La direction de LightHouse Church Bujumbura. Le nom et la fonction… seront indiqués ici…" |
 | Data controller | Politique de confidentialité › Responsable du traitement | "LightHouse Church Bujumbura (en cours de constitution juridique)" |
 | Phone number (if published) | footer and Contact page | +00 900000009 (D-023) |
-| Hostinger Reach | Politique de confidentialité › Qui a accès à vos données | sentence about the Hostinger Reach script: remove it if the plugin is removed |
+| New third-party service (newsletter, statistics, form, video…) | Politique de confidentialité | add what it collects, why and how long, before enabling it |
 
 After each change: update "Dernière mise à jour" at the bottom of the page.
