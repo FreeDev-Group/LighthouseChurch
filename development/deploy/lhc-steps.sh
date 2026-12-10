@@ -532,6 +532,57 @@ audit-staging)
   echo "F1 newest SHA256SUMS: $(cd "$(ls -d "$BK"/*/ | tail -1)" && sha256sum --quiet -c SHA256SUMS && echo OK)"
   rm -rf "$T"
   ;;
+harden)
+  # Security corrections of the 2026-12-10 audit (D-028), staging first: .htaccess blocks (no script in uploads,
+  # XML-RPC and readme files refused, security headers), DISALLOW_FILE_EDIT, wp-config.php 600, private folders
+  # 700, Hostinger plugins updated with automatic updates, comments held for moderation, two unused default themes
+  # removed. The .htaccess files are kept in $S/harden-<time>/ and put back at once if the home page fails.
+  staging_only "$step"; set -o pipefail
+  H="$S/harden-$(date -u +%Y%m%d-%H%M%S)"; mkdir -p "$H"; chmod 700 "$H"
+  up="$WP/wp-content/uploads/.htaccess"; root="$WP/.htaccess"
+  for f in "$root" "$up"; do [ -f "$f" ] && cp -p "$f" "$H/$(echo "${f#$WP/}" | tr / _)"; done; ls -l "$H"
+  for c in htaccess-security htaccess-uploads; do curl -sSf -o "$S/$c.conf" "$SRC_DEPLOY/$c.conf" || exit 1; done
+  sha256sum "$S/htaccess-security.conf" "$S/htaccess-uploads.conf"
+  setblock() {  # setblock <file> <block file> <marker>: replaces the marked block, or appends it
+    touch "$1"; sed "/^# BEGIN $3\$/,/^# END $3\$/d" "$1" > "$1.lhc-tmp"
+    { cat "$1.lhc-tmp"; echo; cat "$2"; } | cat -s > "$1.lhc-new" && rm -f "$1.lhc-tmp" && chmod 644 "$1.lhc-new" && mv "$1.lhc-new" "$1"
+  }
+  setblock "$root" "$S/htaccess-security.conf" "LHC security"; setblock "$up" "$S/htaccess-uploads.conf" "LHC uploads"
+  echo "home: $(http a /) | galerie: $(http a /galerie/) | wp-login: $(http a /wp-login.php) | wp-admin: $(http a /wp-admin/)"
+  if [ "$(http a /)" != 200 ] || [ "$(http a /wp-login.php)" != 200 ]; then
+    echo "FAILED: .htaccess files put back"; cp -p "$H/.htaccess" "$root"
+    if [ -f "$H/wp-content_uploads_.htaccess" ]; then cp -p "$H/wp-content_uploads_.htaccess" "$up"; else rm -f "$up"; fi
+    echo "home after restore: $(http a /)"; exit 1
+  fi
+  w config set DISALLOW_FILE_EDIT true --raw --type=constant && echo "DISALLOW_FILE_EDIT=$(w config get DISALLOW_FILE_EDIT)"
+  chmod 600 "$WP/wp-config.php"; chmod 700 "$HOME/lhc-ops" "$HOME/lhc-ops-staging"
+  ls -ld "$WP/wp-config.php" "$HOME/lhc-ops" "$HOME/lhc-ops-staging" | awk '{print $1, $NF}'
+  w plugin update --all; w plugin auto-updates enable --all
+  w plugin list --fields=name,status,version,update,auto_update
+  w option update comment_moderation 1; w option update comment_previously_approved 0
+  echo "comments: default_comment_status=$(w option get default_comment_status) comment_moderation=$(w option get comment_moderation) comment_previously_approved=$(w option get comment_previously_approved)"
+  for t in twentytwentythree twentytwentyfour; do w theme is-installed "$t" && w theme delete "$t"; done; w theme list --fields=name,status,version
+  w litespeed-purge all 2>/dev/null || true; w cache flush
+  ;;
+harden-check)
+  # Read-only: checks the corrections of the harden step from outside, with the team login.
+  staging_only "$step"; T=$(mktemp -d); chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
+  u=$(sed -n 's/^login=//p' "$HTLOGIN"); pw=$(sed -n 's/^password=//p' "$HTLOGIN")
+  printf 'user = "%s:%s"\n' "$u" "$pw" > "$T/auth"; chmod 600 "$T/auth"; unset pw
+  req() { curl -s -K "$T/auth" --max-time 30 -o "$T/body" -D "$T/head" -w '%{http_code}' "$@"; }
+  for p in / /a-propos/ /galerie/ /actualites/ /contact/ /wp-login.php /wp-admin/ /xmlrpc.php /readme.html /license.txt /wp-config-sample.php /wp-json/wp/v2/users /wp-json/wp/v2/pages; do echo "GET $p $(req "$URL$p")"; done
+  echo "?author=1: $(req "$URL/?author=1") -> $(sed -n 's/^location: //Ip' "$T/head" | tr -d '\r')"
+  echo '<?php echo "LHC-EXEC-" . (6*7);' > "$WP/wp-content/uploads/lhc-audit-test.php"
+  c=$(req "$URL/wp-content/uploads/lhc-audit-test.php"); echo "PHP in uploads: HTTP $c, executed: $(grep -c 'LHC-EXEC-42' "$T/body")"; rm -f "$WP/wp-content/uploads/lhc-audit-test.php"
+  echo "image in uploads: $(req -o /dev/null "$URL$(w eval 'echo wp_parse_url( wp_get_attachment_url( (int) get_option( "site_logo" ) ), PHP_URL_PATH );')")"
+  printf 'log=lhc-audit-nobody&pwd=wrong&wp-submit=1' > "$T/form"; codes=""
+  for i in 1 2 3 4 5 6; do req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php" >/dev/null; codes="$codes|$(grep -o 'id="login_error"[^<]*<[^>]*>[^<]*<[^>]*>[^<]*' "$T/body" | sed 's/<[^>]*>//g;s/.*>//' | head -c 80)"; done
+  echo "six failed logins: $codes"
+  req -o /dev/null "$URL/" >/dev/null; echo "headers of /:"; tr -d '\r' < "$T/head" | grep -iE '^(HTTP|server|x-powered-by|strict-transport|x-content-type|x-frame|referrer-policy|permissions-policy|content-security|x-robots)'
+  req "$URL/" >/dev/null; echo "generator tags: $(grep -c '<meta name="generator"' "$T/body")"
+  echo "theme: $(w theme list --status=active --field=version) | DISALLOW_FILE_EDIT=$(w config get DISALLOW_FILE_EDIT) | wp-config $(stat -c %a "$WP/wp-config.php")"
+  echo "lockout counters (transients): $(w eval 'global $wpdb; echo $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->options WHERE option_name LIKE \"_transient_lhc_login_%\"" );')"
+  ;;
 img-search)
   # Read-only: candidate photos under CC0 from the Openverse API (no attribution required). Queries in LHC_Q,
   # separated by commas. rawpixel previews are watermarked: only Wikimedia Commons and StockSnap originals.
