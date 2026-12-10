@@ -521,12 +521,15 @@ prod-pre)
   sleep 100; rm -f "$f"; echo "removed: $([ -e "$f" ] && echo no || echo yes)"
   ;;
 template-reset)
-  # Moves Site Editor customisations of theme templates (LHC_NAMES, default page-full-width) to the trash, so the
-  # reviewed template files of the theme apply again (same as "Reset" in the Site Editor; restorable from the trash).
+  # Removes Site Editor customisations of theme templates (LHC_NAMES, default page-full-width), so the reviewed
+  # template files of the theme apply again (same as "Reset" in the Site Editor). The content is saved in $S first.
   # On production on 2026-12-10, page-full-width had its main content moved above the header.
   staging_or_go "$step"
   for n in ${LHC_NAMES:-page-full-width}; do
-    for id in $(w post list --post_type=wp_template --post_status=publish --name="$n" --field=ID); do w post delete "$id" && echo "template $n ($id) moved to the trash"; done
+    for id in $(w post list --post_type=wp_template --post_status=publish --name="$n" --field=ID); do
+      f="$S/template-$n-$id-$(date -u +%Y%m%d-%H%M%S).html"; w post get "$id" --field=post_content > "$f"; chmod 600 "$f"
+      w post delete "$id" --force && echo "template $n ($id) deleted; its content is kept in $f"  # templates have no trash
+    done
   done
   w post list --post_type=wp_template,wp_template_part --post_status=any --fields=ID,post_type,post_name,post_status
   ;;
