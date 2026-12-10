@@ -471,6 +471,67 @@ verify-user-delete)
   w user delete lhc-verify --reassign=1 --yes
   w user list --fields=ID,user_login,roles
   ;;
+audit-staging)
+  # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
+  # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
+  # (C2). Never prints passwords, keys, salts or e-mail addresses.
+  staging_only "$step"; [ -f "$HTLOGIN" ] || { echo "no HTTP login file"; exit 1; }
+  u=$(sed -n 's/^login=//p' "$HTLOGIN"); pw=$(sed -n 's/^password=//p' "$HTLOGIN"); T=$(mktemp -d); chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
+  printf 'user = "%s:%s"\n' "$u" "$pw" > "$T/auth"; chmod 600 "$T/auth"; unset pw
+  req() { curl -s -K "$T/auth" --max-time 30 -o "$T/body" -D "$T/head" -w '%{http_code}' "$@"; }  # with team login
+  echo "### A. Core, themes, plugins"
+  echo "A1 core $(w core version); updates: $(w core check-update --format=csv 2>&1 | tail -n +2 | tr '\n' ' ')"
+  echo "A1 auto_update_core_minor=$(w option get auto_update_core_minor 2>/dev/null) auto_update_core_major=$(w option get auto_update_core_major 2>/dev/null) WP_AUTO_UPDATE_CORE=$(w config get WP_AUTO_UPDATE_CORE 2>/dev/null || echo unset)"
+  echo "A2 $(w core verify-checksums 2>&1 | tail -1)"
+  echo "A3 plugins:"; w plugin list --fields=name,status,version,update,update_version,auto_update
+  echo "A3 must-use:"; w plugin list --status=must-use --fields=name,version
+  echo "A5"; w plugin verify-checksums --all 2>&1 | tail -6
+  echo "A6 themes:"; w theme list --fields=name,status,version,update
+  echo "A8 $( (cd "$WP/wp-content/themes/lighthouse-church" && curl -sSf "$SRC_DEPLOY/theme-0.1.3.sha256" | sha256sum --quiet -c - && echo 'theme files match theme-0.1.3.sha256') 2>&1 | tail -2)"
+  echo "### B. Accounts and access"
+  echo "B1/B2 users:"; w user list --fields=ID,user_login,roles,user_registered
+  echo "B5 /?author=1: $(req -o /dev/null "$URL/?author=1") location=$(sed -n 's/^location: //Ip' "$T/head" | tr -d '\r')"
+  c=$(req "$URL/wp-json/wp/v2/users"); echo "B5 /wp-json/wp/v2/users: $c, users listed: $(php -r '$d=json_decode(file_get_contents($argv[1]),true); echo is_array($d)&&isset($d[0])?count($d)." (slugs: ".implode(",",array_column($d,"slug")).")":"0";' "$T/body")"
+  printf 'log=lhc-audit-nobody&pwd=wrong&wp-submit=1' > "$T/form"
+  c=$(req -X POST --data-binary @"$T/form" "$URL/wp-login.php"); echo "B5 login error for unknown user: $c '$(grep -o 'id="login_error"[^<]*<[^>]*>[^<]*<[^>]*>[^<]*' "$T/body" | sed 's/<[^>]*>//g' | head -c 160)'"
+  codes=""; for i in 1 2 3 4 5 6 7 8 9 10; do codes="$codes $(req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php")"; done
+  echo "B4 ten failed logins, HTTP codes:$codes"
+  echo "B6 xmlrpc.php POST: $(curl -s -K "$T/auth" --max-time 30 -o "$T/x" -w '%{http_code}' -H 'Content-Type: text/xml' --data '<?xml version="1.0"?><methodCall><methodName>system.listMethods</methodName></methodCall>' "$URL/xmlrpc.php") methods: $(grep -c '<string>' "$T/x")"
+  echo "B6 application passwords available: $(w eval 'echo wp_is_application_passwords_available() ? "yes" : "no";')"
+  echo "B8 without login: / $(http n /) | /wp-login.php $(http n /wp-login.php) | /wp-json/ $(http n /wp-json/) | /xmlrpc.php $(http n /xmlrpc.php)"
+  echo "### C. Server and configuration"
+  echo "C1 wp-config.php: $(stat -c '%a %U' "$WP/wp-config.php"); over HTTP: $(req -o /dev/null "$URL/wp-config.php") size $(stat -c %s "$T/body" 2>/dev/null)"
+  for k in DISALLOW_FILE_EDIT DISALLOW_FILE_MODS WP_DEBUG WP_DEBUG_LOG WP_DEBUG_DISPLAY FORCE_SSL_ADMIN; do printf 'C1 %s=%s\n' "$k" "$(w config get "$k" 2>/dev/null || echo unset)"; done
+  echo "C1 salts defined: $(for k in AUTH_KEY SECURE_AUTH_KEY LOGGED_IN_KEY NONCE_KEY AUTH_SALT SECURE_AUTH_SALT LOGGED_IN_SALT NONCE_SALT; do w config has "$k" >/dev/null 2>&1 && printf 'y' || printf 'n'; done) (8 expected)"
+  echo "C2 world-writable files: $(find "$WP" -type f -perm -o+w | wc -l), dirs: $(find "$WP" -type d -perm -o+w | wc -l)"
+  echo "C2 php files in uploads: $(find "$WP/wp-content/uploads" -name '*.php' | wc -l)"
+  echo '<?php echo "LHC-EXEC-" . (6*7);' > "$WP/wp-content/uploads/lhc-audit-test.php"
+  c=$(req "$URL/wp-content/uploads/lhc-audit-test.php"); echo "C2 PHP in uploads: HTTP $c, executed: $(grep -c 'LHC-EXEC-42' "$T/body")"; rm -f "$WP/wp-content/uploads/lhc-audit-test.php"
+  echo "C3 document root:"; ls -la "$WP" | awk '{print $1, $NF}' | tail -n +2
+  for f in readme.html license.txt wp-config-sample.php .htaccess .git/HEAD .env wp-content/debug.log wp-admin/install.php wp-includes/version.php wp-content/uploads/lhc/credits.tsv; do echo "C3 /$f $(req -o /dev/null "$URL/$f")"; done
+  for d in wp-content/uploads/ wp-content/uploads/lhc/ wp-content/themes/lighthouse-church/ wp-content/plugins/ wp-includes/; do c=$(req "$URL/$d"); echo "C4 /$d $c listing: $(grep -c -i 'Index of' "$T/body")"; done
+  echo "C5 CLI $(php -v | head -1)"; echo "C5 web PHP $(w eval 'echo PHP_VERSION;')"
+  for k in expose_php allow_url_include allow_url_fopen display_errors disable_functions open_basedir session.cookie_secure session.cookie_httponly; do printf 'C5 %s=%s\n' "$k" "$(php -r "echo ini_get('$k');" | head -c 200)"; done
+  echo "C6 DB_HOST=$(w config get DB_HOST) prefix=$(w db prefix) DB_NAME=$(w config get DB_NAME)"
+  echo "C7 user crontab: $(crontab -l 2>/dev/null | grep -vc '^#')"
+  echo "C8 private folders:"; ls -ld "$HOME/lhc-secrets" "$HOME/lhc-ops" "$HOME/lhc-ops-staging" "$BK" "$HOME/lhc-backups" 2>&1 | awk '{print $1, $NF}'
+  echo "### D. Transport and headers"
+  echo "D1 http:// -> $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 30 "http://$STAGING_DOMAIN/")"
+  echo | openssl s_client -connect "$STAGING_DOMAIN:443" -servername "$STAGING_DOMAIN" 2>/dev/null | openssl x509 -noout -issuer -dates | sed 's/^/D1 /'
+  for v in tls1 tls1_1 tls1_2 tls1_3; do r=$(echo | timeout 15 openssl s_client -"$v" -connect "$STAGING_DOMAIN:443" -servername "$STAGING_DOMAIN" 2>&1 | grep -m1 -E '^ *(Protocol|Cipher) *:|handshake failure|no protocols|wrong version|alert' | tr -s ' '); echo "D2 $v: ${r:-no answer}"; done
+  req -o /dev/null "$URL/" >/dev/null; echo "D3/D5 response headers of /:"; tr -d '\r' < "$T/head" | grep -iE '^(HTTP|server|x-powered-by|strict-transport|x-content-type|x-frame|referrer-policy|permissions-policy|content-security|x-xss|x-robots|set-cookie|cache-control)' | sed 's/^set-cookie: \([^=]*\)=.*$/set-cookie: \1=…/I'
+  req "$URL/" >/dev/null; echo "D5 generator: $(grep -o '<meta name="generator"[^>]*>' "$T/body" | head -3 | tr '\n' ' ')"
+  echo "D5 ver= in assets: $(grep -o '?ver=[0-9.]*' "$T/body" | sort -u | head -8 | tr '\n' ' ')"
+  echo "D4 third-party hosts in /: $(grep -oE '(src|href)="https?://[^/"]+' "$T/body" | sed -E 's/.*:\/\///' | sort -u | grep -v "$STAGING_DOMAIN" | tr '\n' ' ')"
+  echo "### E. Content and privacy"
+  echo "E2 attachments by type:"; w post list --post_type=attachment --post_status=any --field=post_mime_type | sort | uniq -c
+  for o in default_comment_status comment_registration comment_moderation users_can_register default_role blog_public; do echo "E3/E5 $o=$(w option get "$o")"; done
+  echo "E3 comments: $(w comment list --format=count) total, $(w comment list --status=spam --format=count) spam"
+  echo "### F. Backups"
+  echo "F1 staging backups:"; ls -l --time-style=+%F "$BK" | tail -n +2 | awk '{print $1, $6, $7}'
+  echo "F1 newest SHA256SUMS: $(cd "$(ls -d "$BK"/*/ | tail -1)" && sha256sum --quiet -c SHA256SUMS && echo OK)"
+  rm -rf "$T"
+  ;;
 img-search)
   # Read-only: candidate photos under CC0 from the Openverse API (no attribution required). Queries in LHC_Q,
   # separated by commas. rawpixel previews are watermarked: only Wikimedia Commons and StockSnap originals.
