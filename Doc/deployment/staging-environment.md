@@ -197,3 +197,7 @@ Requested by Salomon: arrange David's pictures, describe each activity (the page
 ### Theme 0.1.3 on staging (2026-12-09, 22:07–22:09 UTC, ref `857729c`)
 
 `backup.20261209e` (folder `20261209-220704`, exit 0, 19 of 19 tables), `theme-git.3` (37 files match `theme-0.1.3.sha256`; previous theme kept in `~/lhc-ops-staging/theme-backup-20261209-220905`). Checked on staging: all 21 buttons tested on five pages change colour and rise on hover with a text contrast of at least 6.9:1, static cards do not move, article cards react, zoom cursor on gallery pictures; behaviour checks as for 0.1.2 (the only failure is again the Hostinger Reach script blocked by the session's network); axe-core WCAG 2.2 AA: no violation.
+
+## Security audit (2026-12-10)
+
+Run on staging only, following `Doc/security-audit-plan.md` (ref `0970381`): `backup.20261210` (folder `20261210-144506`, `db.sql.gz` SHA-256 `807b2aedb4822199e798c56a39eb51724ec1f4ed5ae05a433c7a34eed2502990`, `files.tar.gz` SHA-256 `93b63de64c8994385f18397d4eb9de48f39c74a1b6a71a50003a9135dc7b5895`; exit 0, gzip OK, 19 of 19 tables), then `audit-staging` (exit 0). The two active tests left nothing behind: the temporary PHP file in `uploads` was removed (404 afterwards) and the failed logins used a non-existent account. No setting or file of the site was changed. The report stays private until its findings are fixed, because this repository is public; it will be added as `Doc/deployment/security-audit-2026-12-10.md` afterwards. Production was not touched.
