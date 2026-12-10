@@ -546,7 +546,11 @@ plugin-remove)
   # Project Coordinator's request, D-030). The backup taken before the step keeps the plugin files.
   staging_or_go "$step"
   for pl in ${LHC_PLUGINS:-hostinger-reach}; do
-    if w plugin is-installed "$pl"; then w plugin deactivate "$pl"; w plugin delete "$pl"; else echo "$pl not installed"; fi
+    # "wp plugin delete" needs proc_open(), disabled on this host: delete through WordPress's own delete_plugins().
+    if w plugin is-installed "$pl"; then
+      w plugin is-active "$pl" && w plugin deactivate "$pl"
+      w eval "require_once ABSPATH . 'wp-admin/includes/plugin.php'; require_once ABSPATH . 'wp-admin/includes/file.php'; \$f = array(); foreach ( array_keys( get_plugins() ) as \$k ) { if ( 0 === strpos( \$k, '$pl/' ) ) { \$f[] = \$k; } } \$r = \$f ? delete_plugins( \$f ) : false; echo is_wp_error( \$r ) ? 'error: ' . \$r->get_error_message() : ( \$r ? 'deleted ' . implode( ' ', \$f ) : 'nothing deleted' ), \"\\n\";"
+    else echo "$pl not installed"; fi
   done
   w plugin list --fields=name,status,version,auto_update
   w litespeed-purge all 2>/dev/null || true; w cache flush
