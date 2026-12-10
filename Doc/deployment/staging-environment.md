@@ -214,3 +214,7 @@ Applied on staging on 2026-12-10 (15:02–15:27 UTC, ref `e8723b2`):
 To undo: restore the previous root `.htaccess` from the `harden-<time>` folder and delete `wp-content/uploads/.htaccess`; move the theme backup back; or restore `backup.20261210b`. Plugin updates are not undone by the first two.
 
 Before the same change on production: check whether the Hostinger CDN is on there. The login limit counts attempts per `REMOTE_ADDR`; behind a CDN that address could be shared and needs a check first.
+
+## TGC Africa articles and theme 0.1.5 (2026-12-10)
+
+`theme-git.20261210` (theme 0.1.5, 38 files match `theme-0.1.5.sha256`; previous theme in `~/lhc-ops-staging/theme-backup-20261210-194805`) and `posts.20261210`: the four example articles moved to the trash, the four TGC Africa presentations added (IDs 193–196). Lockout checked from the session: sixth failed login refused. The production deployment of the same day is recorded in `Doc/deployment/production-deployment-2026-12-10.md`.
