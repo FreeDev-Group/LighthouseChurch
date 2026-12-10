@@ -520,6 +520,16 @@ prod-pre)
   echo "## seen from this server:"; curl -s --max-time 20 "$URL/$(basename "$f")?n=$RANDOM$RANDOM"
   sleep 100; rm -f "$f"; echo "removed: $([ -e "$f" ] && echo no || echo yes)"
   ;;
+template-reset)
+  # Moves Site Editor customisations of theme templates (LHC_NAMES, default page-full-width) to the trash, so the
+  # reviewed template files of the theme apply again (same as "Reset" in the Site Editor; restorable from the trash).
+  # On production on 2026-12-10, page-full-width had its main content moved above the header.
+  staging_or_go "$step"
+  for n in ${LHC_NAMES:-page-full-width}; do
+    for id in $(w post list --post_type=wp_template --post_status=publish --name="$n" --field=ID); do w post delete "$id" && echo "template $n ($id) moved to the trash"; done
+  done
+  w post list --post_type=wp_template,wp_template_part --post_status=any --fields=ID,post_type,post_name,post_status
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
