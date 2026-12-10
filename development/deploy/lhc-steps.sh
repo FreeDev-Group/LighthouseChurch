@@ -649,7 +649,10 @@ harden-check)
   c=$(req "$URL/wp-content/uploads/lhc-audit-test.php"); echo "PHP in uploads: HTTP $c, executed: $(grep -c 'LHC-EXEC-42' "$T/body")"; rm -f "$WP/wp-content/uploads/lhc-audit-test.php"
   echo "image in uploads: $(req -o /dev/null "$URL$(w eval 'echo wp_parse_url( wp_get_attachment_url( (int) get_option( "site_logo" ) ), PHP_URL_PATH );')")"
   printf 'log=lhc-audit-nobody&pwd=wrong&wp-submit=1' > "$T/form"; codes=""
-  [ "$LHC_SITE" = staging ] && for i in 1 2 3 4 5 6; do req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php" >/dev/null; codes="$codes|$(grep -o 'id="login_error"[^<]*<[^>]*>[^<]*<[^>]*>[^<]*' "$T/body" | sed 's/<[^>]*>//g;s/.*>//' | head -c 80)"; done
+  # Failed-login test: staging always; production only with LHC_LOGIN_TEST=1 (locks the server's own address for 15 minutes).
+  if [ "$LHC_SITE" = staging ] || [ "$LHC_LOGIN_TEST" = 1 ]; then
+    for i in 1 2 3 4 5 6; do req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php" >/dev/null; codes="$codes | $(tr '\n' ' ' < "$T/body" | grep -o 'id="login_error".\{0,300\}' | sed 's/<[^>]*>//g;s/^id="login_error"[^>]*>//' | head -c 70)"; done
+  fi
   echo "six failed logins: $codes"
   req -o /dev/null "$URL/" >/dev/null; echo "headers of /:"; tr -d '\r' < "$T/head" | grep -iE '^(HTTP|server|x-powered-by|strict-transport|x-content-type|x-frame|referrer-policy|permissions-policy|content-security|x-robots)'
   req "$URL/" >/dev/null; echo "generator tags: $(grep -c '<meta name="generator"' "$T/body")"
