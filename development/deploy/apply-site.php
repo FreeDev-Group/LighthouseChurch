@@ -63,6 +63,9 @@ $lhc_pages = array(
 	'galerie'    => array( '07-galerie.html', 'page-full-width', true ),
 	'donner'     => array( '08-donner.html', 'page-full-width', false ),
 	'contact'    => array( '09-contact.html', 'page-full-width', true ),
+	// Linked from the footer only; created when missing (D-030).
+	'mentions-legales' => array( '10-mentions-legales.html', 'page-full-width', false, 'Mentions légales' ),
+	'confidentialite'  => array( '11-confidentialite.html', 'page-full-width', false, 'Politique de confidentialité' ),
 );
 
 // 1. Illustrations.
@@ -149,6 +152,16 @@ $lhc_skipped = array();
 foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 	list( $lhc_file, $lhc_template, $lhc_in_menu ) = $lhc_page;
 	$lhc_post = get_page_by_path( $lhc_slug, OBJECT, 'page' );
+	if ( ! $lhc_post && isset( $lhc_page[3] ) ) {
+		$lhc_new = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => $lhc_slug, 'post_title' => $lhc_page[3] ), true );
+		if ( ! is_wp_error( $lhc_new ) ) {
+			$lhc_post = get_post( $lhc_new );
+			lhc_site_say( "PAGE   /$lhc_slug/ created (ID $lhc_new)" );
+		}
+	}
+	if ( $lhc_post && 'confidentialite' === $lhc_slug ) {
+		update_option( 'wp_page_for_privacy_policy', $lhc_post->ID );
+	}
 	if ( ! $lhc_post ) {
 		lhc_site_say( "ERROR  page /$lhc_slug/ not found; nothing else changed for it." );
 		continue;

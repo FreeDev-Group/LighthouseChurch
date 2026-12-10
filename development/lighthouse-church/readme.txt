@@ -2,7 +2,7 @@
 Contributors: FreeDEV
 Requires at least: 6.6
 Requires PHP: 7.4
-Stable tag: 0.1.5
+Stable tag: 0.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,9 @@ In theme.json (palette, fonts, font sizes, spacing, element and block styles)
 and in styles/sections/ (section styles: night, sand, card).
 
 == Changelog ==
+
+= 0.1.6 =
+* Privacy (inc/privacy.php, D-030): comments never approved are deleted after 30 days (daily task), and the comment form links to the privacy policy.
 
 = 0.1.5 =
 * Login limit: failed-login counters are stored as options instead of transients, so an object cache (LiteSpeed Cache on production) cannot lose them.

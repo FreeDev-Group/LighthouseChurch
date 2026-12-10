@@ -26,7 +26,7 @@ esac
 SRC="https://raw.githubusercontent.com/FreeDev-Group/LighthouseChurch/$LHC_REF"
 SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
-PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
+PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact 10-mentions-legales 11-confidentialite"
 MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines photo-bible photo-bible-ouverte photo-bougie photo-bougies photo-bujumbura photo-chemin photo-communaute photo-culte photo-enfants photo-etude photo-etude-groupe photo-lac photo-louange photo-phare photo-priere photo-predication photo-enseignement photo-grandir accueil-phare-coucher accueil-bras-leves accueil-phare-soleil accueil-bible-tasse accueil-lac galerie-culte galerie-louange galerie-musique galerie-etude galerie-priere galerie-formation galerie-enfants galerie-jeunes galerie-pique-nique galerie-repas galerie-convivialite galerie-lac galerie-veillee galerie-recueillement galerie-mission"  # Doc/content/media/*.jpg
 POSTS="01-psaume-73 02-proverbes-18-21 03-leader-spirituel 04-reforme-lecture-bible"  # Doc/content/posts/*.html
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
