@@ -507,6 +507,19 @@ audit-prod)
   echo "## HTTP"; for s in / /a-propos/ /galerie/ /contact/ /actualites/ /xmlrpc.php /readme.html /wp-json/wp/v2/users; do printf '%s %s  ' "$s" "$(http n "$s")"; done; echo
   echo "## backups"; ls -l --time-style=+%F "$BK" | tail -n +2 | awk '{print $1, $6, $7}'; df -h "$HOME" | tail -1
   ;;
+prod-pre)
+  # Production, before the deployment (D-029): prints the Site Editor customisations that the theme update would
+  # not replace, and checks which client address PHP sees behind the Hostinger CDN (the login limit counts per
+  # REMOTE_ADDR). A small file prints only the request's own addresses for 100 seconds, then is removed.
+  prod_only "$step"; staging_or_go "$step"
+  for id in $(w post list --post_type=wp_template,wp_template_part --post_status=any --field=ID); do
+    echo "######## $(w post get "$id" --field=post_type) $(w post get "$id" --field=post_name) ($id)"; w post get "$id" --field=post_content; echo
+  done
+  f="$WP/lhc-ip-check-${LHC_REF:0:8}.php"
+  printf '%s\n' '<?php header("Cache-Control: no-store"); foreach (array("REMOTE_ADDR","HTTP_X_FORWARDED_FOR","HTTP_X_REAL_IP","HTTP_CF_CONNECTING_IP","HTTP_TRUE_CLIENT_IP") as $k) { echo $k, "=", isset($_SERVER[$k]) ? htmlspecialchars($_SERVER[$k]) : "-", "\n"; }' > "$f"
+  echo "## seen from this server:"; curl -s --max-time 20 "$URL/$(basename "$f")?n=$RANDOM$RANDOM"
+  sleep 100; rm -f "$f"; echo "removed: $([ -e "$f" ] && echo no || echo yes)"
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
