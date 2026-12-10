@@ -201,3 +201,16 @@ Requested by Salomon: arrange David's pictures, describe each activity (the page
 ## Security audit (2026-12-10)
 
 Run on staging only, following `Doc/security-audit-plan.md` (ref `0970381`): `backup.20261210` (folder `20261210-144506`, `db.sql.gz` SHA-256 `807b2aedb4822199e798c56a39eb51724ec1f4ed5ae05a433c7a34eed2502990`, `files.tar.gz` SHA-256 `93b63de64c8994385f18397d4eb9de48f39c74a1b6a71a50003a9135dc7b5895`; exit 0, gzip OK, 19 of 19 tables), then `audit-staging` (exit 0). The two active tests left nothing behind: the temporary PHP file in `uploads` was removed (404 afterwards) and the failed logins used a non-existent account. No setting or file of the site was changed. The report stays private until its findings are fixed, because this repository is public; it will be added as `Doc/deployment/security-audit-2026-12-10.md` afterwards. Production was not touched.
+
+## Security hardening (2026-12-10, D-028)
+
+Applied on staging on 2026-12-10 (15:02–15:27 UTC, ref `e8723b2`):
+
+1. `backup.20261210b`: folder `20261210-150204`, `db.sql.gz` SHA-256 `3b7a5c315efcd7c9bb5460ebe6b4df2900a39947c387e08127843dde4c8e25f1`, `files.tar.gz` SHA-256 `af0aaa2d2b593c3454752e0fe649a224c5d5c51f98f12fa51edfc954aee46cd7`; exit 0, gzip OK, 19 of 19 tables.
+2. `theme-git.4`: theme 0.1.4, all 38 files match `theme-0.1.4.sha256`; previous theme kept in `~/lhc-ops-staging/theme-backup-20261210-150507`.
+3. `harden.2` (a first `harden` run stopped at once with "unknown step" because the new script had not been downloaded yet; nothing changed): `.htaccess` blocks added (previous root `.htaccess` kept in `~/lhc-ops-staging/harden-<time>/`; `wp-content/uploads/.htaccess` did not exist before), home page, Galerie and login page 200 right after; `DISALLOW_FILE_EDIT` true; `wp-config.php` 600; `lhc-ops` and `lhc-ops-staging` 700; the four Hostinger plugins updated (AI Assistant 3.1.14, Easy Onboarding 3.0.10, Reach 1.8.14, Hostinger Tools 3.0.85) with automatic updates on; `comment_moderation` 1 and `comment_previously_approved` 0; Twenty Twenty-Three and Twenty Twenty-Four deleted (Twenty Twenty-Five kept as fallback).
+4. `harden-check` and session checks: all pages 200; `xmlrpc.php`, `readme.html`, `license.txt`, `wp-config-sample.php` 403; REST user list 404 for visitors (the block editor still reads it when logged in, tested locally); `?author=1` redirects to the home page; a test PHP file in `uploads` is refused (403, not executed) and removed, images in `uploads` still 200; neutral login error, sixth failed login from one address refused with the lockout message; security headers present, no `X-Powered-By`, no generator tag. Behaviour checks 17 of 18 (the remaining failure is again the Hostinger Reach script blocked by the Claude Code session's network); axe-core WCAG 2.2 AA: no violation on ten pages, desktop and mobile.
+
+To undo: restore the previous root `.htaccess` from the `harden-<time>` folder and delete `wp-content/uploads/.htaccess`; move the theme backup back; or restore `backup.20261210b`. Plugin updates are not undone by the first two.
+
+Before the same change on production: check whether the Hostinger CDN is on there. The login limit counts attempts per `REMOTE_ADDR`; behind a CDN that address could be shared and needs a check first.
