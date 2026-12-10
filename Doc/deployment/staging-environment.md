@@ -218,3 +218,7 @@ Before the same change on production: check whether the Hostinger CDN is on ther
 ## TGC Africa articles and theme 0.1.5 (2026-12-10)
 
 `theme-git.20261210` (theme 0.1.5, 38 files match `theme-0.1.5.sha256`; previous theme in `~/lhc-ops-staging/theme-backup-20261210-194805`) and `posts.20261210`: the four example articles moved to the trash, the four TGC Africa presentations added (IDs 193–196). Lockout checked from the session: sixth failed login refused. The production deployment of the same day is recorded in `Doc/deployment/production-deployment-2026-12-10.md`.
+
+## Legal notice and privacy policy (2026-12-10, D-030)
+
+Ref `8f61c43`: `backup.20261210c` (folder `20261210-203505`, `db.sql.gz` SHA-256 `734d7bb51151994cfc27ab0012aa9d96ce111c3d4d7096b4fdb8c1e88c8e546b`, `files.tar.gz` SHA-256 `5f6dcbf1737ffd6b3b65e146dd1272ced9bc4d7434011063d0d58d58fd7ad9db`; exit 0, 19 of 19 tables), `theme-git.20261210b` (theme 0.1.6, 39 files match `theme-0.1.6.sha256`; previous theme in `~/lhc-ops-staging/theme-backup-20261210-203543`), `site.20261210`: pages `/mentions-legales/` (ID 197) and `/confidentialite/` (ID 200, set as the WordPress privacy policy page) created, footer with the two links. Pages edited by the team on staging were skipped as usual. Checked: both pages 200, footer links present, privacy link above the comment form, axe-core WCAG 2.2 AA: no violation. The pages wait for the Project Coordinator's review before production.
