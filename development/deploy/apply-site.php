@@ -1,8 +1,9 @@
 <?php
 /**
- * Applies the reviewed site layout to the STAGING site (never production).
+ * Applies the reviewed site layout to the staging site, or to production when the fifth argument is
+ * "production" (deployment approved by the Project Coordinator on 2026-12-10, D-029).
  *
- *   wp eval-file apply-site.php <pages-dir> <media-dir> <footer-file> [<force-slugs>]
+ *   wp eval-file apply-site.php <pages-dir> <media-dir> <footer-file> [<force-slugs>] [production]
  *
  * - Copies the illustrations of <media-dir> (*.jpg) to wp-content/uploads/lhc/ and registers them in the
  *   Media Library once (page markup refers to them by the site-independent path /wp-content/uploads/lhc/<name>.jpg).
@@ -12,7 +13,7 @@
  * - Rebuilds "Menu principal" without "Donner" (D-022); the header "Donner" button is part of the theme and stays.
  * - Replaces the footer template part customisation with <footer-file>.
  *
- * Refuses to run when the site address is the production one. Run a staging backup first.
+ * Refuses to run on production without the fifth argument. Run a backup of the same site first.
  *
  * @package LightHouse_Church
  */
@@ -31,8 +32,8 @@ function lhc_site_say( $message ) {
 }
 
 $lhc_host = wp_parse_url( home_url(), PHP_URL_HOST );
-if ( 'lighthousechurchbujumbura.org' === $lhc_host || 'www.lighthousechurchbujumbura.org' === $lhc_host ) {
-	lhc_site_say( "REFUSED  $lhc_host is the production site. This script only updates staging." );
+if ( ( 'lighthousechurchbujumbura.org' === $lhc_host || 'www.lighthousechurchbujumbura.org' === $lhc_host ) && 'production' !== ( $args[4] ?? '' ) ) {
+	lhc_site_say( "REFUSED  $lhc_host is the production site (fifth argument \"production\" missing)." );
 	exit( 1 );
 }
 if ( count( $args ) < 3 ) {
@@ -166,11 +167,21 @@ foreach ( $lhc_pages as $lhc_slug => $lhc_page ) {
 			exit( 1 );
 		}
 		wp_save_post_revision( $lhc_post->ID );
+		// Query blocks in the files name categories by their staging IDs (3 Événements, 4 Ressources): use this site's IDs.
+		$lhc_markup = preg_replace_callback(
+			'/"taxQuery":\{"include":\{"category":\[(\d+)\]\}\}/',
+			function ( $m ) {
+				$slug = array( '3' => 'evenements', '4' => 'ressources' )[ $m[1] ] ?? '';
+				$term = $slug ? get_category_by_slug( $slug ) : false;
+				return $term ? '"taxQuery":{"include":{"category":[' . $term->term_id . ']}}' : $m[0];
+			},
+			file_get_contents( $lhc_path ) // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		);
 		$lhc_result = wp_update_post(
 			wp_slash(
 				array(
 					'ID'           => $lhc_post->ID,
-					'post_content' => file_get_contents( $lhc_path ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+					'post_content' => $lhc_markup,
 				)
 			),
 			true

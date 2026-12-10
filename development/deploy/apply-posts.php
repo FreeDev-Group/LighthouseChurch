@@ -1,13 +1,14 @@
 <?php
 /**
- * Publishes the example articles of Doc/content/posts/ on the STAGING site (never production).
+ * Publishes the articles of Doc/content/posts/ (presentations of TGC Africa articles with a link to the original,
+ * D-029) on staging, or on production when the second argument is "production" (D-029).
  *
- *   wp eval-file apply-posts.php <posts-dir>
+ *   wp eval-file apply-posts.php <posts-dir> [production]
  *
  * Each file starts with <!-- lhc-post {"slug","title","category","image","excerpt"} --> followed by block markup.
- * The articles are clearly marked "[Article d’exemple — à remplacer]" and only fill the Actualités page until the
- * team publishes real articles. An article is created when its slug is missing, updated when nobody has edited
- * it in WordPress, and left alone once a person has edited it (it is then that person's article).
+ * An article is created when its slug is missing, updated when nobody has edited it in WordPress, and left alone
+ * once a person has edited it (it is then that person's article). The four earlier example articles ("[Article
+ * d’exemple, à remplacer]") are moved to the trash unless someone edited them.
  * The featured image is the illustration wp-content/uploads/lhc/<image>.jpg registered by apply-site.php.
  *
  * @package LightHouse_Church
@@ -18,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $lhc_host = wp_parse_url( home_url(), PHP_URL_HOST );
-if ( 'lighthousechurchbujumbura.org' === $lhc_host || 'www.lighthousechurchbujumbura.org' === $lhc_host ) {
-	echo "REFUSED  $lhc_host is the production site.\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+if ( ( 'lighthousechurchbujumbura.org' === $lhc_host || 'www.lighthousechurchbujumbura.org' === $lhc_host ) && 'production' !== ( $args[1] ?? '' ) ) {
+	echo "REFUSED  $lhc_host is the production site (second argument \"production\" missing).\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	exit( 1 );
 }
 if ( empty( $args[0] ) || ! is_dir( $args[0] ) ) {
@@ -27,6 +28,18 @@ if ( empty( $args[0] ) || ! is_dir( $args[0] ) ) {
 	exit( 1 );
 }
 kses_remove_filters();
+
+foreach ( array( 'bienvenue-sur-notre-site', 'culte-du-dimanche', 'groupes-etude-biblique', 'ressource-lire-la-bible' ) as $lhc_old ) {
+	$lhc_post = get_page_by_path( $lhc_old, OBJECT, 'post' );
+	if ( $lhc_post && 'trash' !== $lhc_post->post_status ) {
+		if ( get_post_meta( $lhc_post->ID, '_edit_last', true ) ) {
+			echo "KEEP   example $lhc_old edited in WordPress; not removed.\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} else {
+			wp_trash_post( $lhc_post->ID );
+			echo "TRASH  example $lhc_old (ID {$lhc_post->ID})\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	}
+}
 
 foreach ( glob( untrailingslashit( $args[0] ) . '/*.html' ) as $lhc_file ) {
 	$lhc_raw = file_get_contents( $lhc_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents

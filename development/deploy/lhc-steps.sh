@@ -28,7 +28,7 @@ SRC_DEPLOY="$SRC/development/deploy"
 UA="LighthouseChurchBujumbura/1.0 (https://lighthousechurchbujumbura.org; website setup)"
 PAGES="01-accueil 02-a-propos 03-ministeres 04-evenements 05-ressources 06-actualites 07-galerie 08-donner 09-contact"
 MEDIA="aube-lac bible-lumiere chemin communaute culte enfants etude lampe louange mosaique phare-nuit priere ville-collines photo-bible photo-bible-ouverte photo-bougie photo-bougies photo-bujumbura photo-chemin photo-communaute photo-culte photo-enfants photo-etude photo-etude-groupe photo-lac photo-louange photo-phare photo-priere photo-predication photo-enseignement photo-grandir accueil-phare-coucher accueil-bras-leves accueil-phare-soleil accueil-bible-tasse accueil-lac galerie-culte galerie-louange galerie-musique galerie-etude galerie-priere galerie-formation galerie-enfants galerie-jeunes galerie-pique-nique galerie-repas galerie-convivialite galerie-lac galerie-veillee galerie-recueillement galerie-mission"  # Doc/content/media/*.jpg
-POSTS="01-bienvenue 02-culte-du-dimanche 03-groupes-etude-biblique 04-ressource-lecture"  # Doc/content/posts/*.html
+POSTS="01-psaume-73 02-proverbes-18-21 03-leader-spirituel 04-reforme-lecture-bible"  # Doc/content/posts/*.html
 SLUGS="accueil a-propos ministeres evenements ressources actualites galerie donner contact"
 # Reference theme ZIP 0.1.0 (CI run 2, commit 752833c), kept on the server by the production "theme" step.
 THEME_ZIP="$HOME/lhc-ops/work/a/lighthouse-church-0.1.0.zip"
@@ -54,6 +54,17 @@ else
 fi
 prod_only() { [ "$LHC_SITE" = prod ] || { echo "refused: step $1 is for production only"; exit 1; }; }
 staging_only() { [ "$LHC_SITE" = staging ] || { echo "refused: step $1 is for staging only"; exit 1; }; }
+# Steps reviewed on staging that may also run on production, only with LHC_GO=D-029 (Salomon's go-ahead of
+# 2026-12-10 for the first production deployment of the reviewed site) and after a production backup.
+staging_or_go() {
+  [ "$LHC_SITE" = staging ] && return
+  [ "$LHC_GO" = D-029 ] || { echo "refused: step $1 on production needs LHC_GO=D-029"; exit 1; }
+  last=$(cat "$S/last-backup" 2>/dev/null)
+  [ -n "$last" ] && [ -n "$(find "$last" -maxdepth 0 -mmin -240 2>/dev/null)" ] || { echo "refused: run a production backup first (none in the last 4 hours)"; exit 1; }
+  echo "production step approved (D-029), backup $last"
+}
+# HTTP checks: with the team login on staging (a), without on production (n).
+if [ "$LHC_SITE" = staging ]; then HA=a; else HA=n; fi
 
 fetch_pages() {
   mkdir -p "$S/pages"
@@ -73,14 +84,14 @@ db_cnf() {  # private client options file for the site's own database
   printf '[client]\nuser=%s\npassword="%s"\nhost=%s\n' "$(w config get DB_USER)" "$(w config get DB_PASSWORD)" "$(w config get DB_HOST)" > "$f"
   echo "$f"
 }
-check_site() {  # read-only checks of the staging site
+check_site() {  # read-only checks of the site
   echo "core: $(w core version) | theme: $(w theme list --status=active --field=name) | blog_public=$(w option get blog_public) | siteurl=$(w option get siteurl)"
   w core verify-checksums 2>&1 | tail -1
   echo "pages: $(w post list --post_type=page --post_status=publish --orderby=menu_order --order=ASC --field=post_name | tr '\n' ' ')"
   echo "front page: $(w option get show_on_front) $(w option get page_on_front) | posts page: $(w option get page_for_posts)"
-  [ -f "$HTLOGIN" ] || { echo "no HTTP login yet: HTTP checks skipped"; return; }
+  [ "$LHC_SITE" = prod ] || [ -f "$HTLOGIN" ] || { echo "no HTTP login yet: HTTP checks skipped"; return; }
   echo "HTTP without login: / $(http n /) | /wp-admin/ $(http n /wp-admin/)"
-  printf 'HTTP with login:'; for s in / /a-propos/ /ministeres/ /evenements/ /ressources/ /actualites/ /galerie/ /donner/ /contact/ /wp-login.php; do printf ' %s %s' "$s" "$(http a "$s")"; done; echo
+  printf 'HTTP (%s):' "$HA"; for s in / /a-propos/ /ministeres/ /evenements/ /ressources/ /actualites/ /galerie/ /donner/ /contact/ /wp-login.php; do printf ' %s %s' "$s" "$(http "$HA" "$s")"; done; echo
   echo "X-Robots-Tag: $(curl -sI --max-time 30 "$URL/" | tr -d '\r' | sed -n 's/^x-robots-tag: //Ip')"
 }
 
@@ -165,7 +176,7 @@ theme-git)
   # Staging only: installs the theme of LHC_REF (development/lighthouse-church, without README.md and dotfiles,
   # as in the ZIP) after checking every file against development/deploy/theme-<version>.sha256 of the same commit.
   # The previous theme folder is kept in $S/theme-backup-<time> (restore: move it back).
-  staging_only "$step"; [[ "$LHC_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "refused: use the full commit SHA"; exit 1; }
+  staging_or_go "$step"; [[ "$LHC_REF" =~ ^[0-9a-f]{40}$ ]] || { echo "refused: use the full commit SHA"; exit 1; }
   T=$(mktemp -d); dst="$WP/wp-content/themes/lighthouse-church"
   curl -sSfL -o "$T/src.tar.gz" "https://codeload.github.com/FreeDev-Group/LighthouseChurch/tar.gz/$LHC_REF" || exit 1
   tar xzf "$T/src.tar.gz" -C "$T" || exit 1
@@ -247,9 +258,9 @@ footer)
 site)
   # Staging only: applies the reviewed layout of LHC_REF with apply-site.php (pages, page templates, illustrations,
   # main menu without "Donner" (D-022), footer). Needs a staging backup made less than 3 hours earlier.
-  staging_only "$step"
+  staging_or_go "$step"
   last=$(cat "$S/last-backup" 2>/dev/null)
-  [ -n "$last" ] && [ -n "$(find "$last" -maxdepth 0 -mmin -180 2>/dev/null)" ] || { echo "refused: run a staging backup first (none in the last 3 hours)"; exit 1; }
+  [ -n "$last" ] && [ -n "$(find "$last" -maxdepth 0 -mmin -180 2>/dev/null)" ] || { echo "refused: run a backup of this site first (none in the last 3 hours)"; exit 1; }
   echo "backup: $last"
   R="$S/site/$LHC_REF"; mkdir -p "$R/pages" "$R/media"
   curl -sSf -o "$R/apply-site.php" "$SRC_DEPLOY/apply-site.php" || exit 1
@@ -262,7 +273,8 @@ site)
   for f in $MEDIA; do curl -sSf -o "$R/media/$f.jpg" "$SRC/Doc/content/media/$f.jpg" || exit 1; done
   (cd "$R" && sha256sum apply-site.php header-final.html footer-final.html custom.css pages/*.html media/*)
   # Pages edited by the team in WordPress are skipped; LHC_FORCE=slug,slug overwrites them (Salomon's decision only).
-  w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" "$LHC_FORCE" || exit 1
+  prodarg=""; [ "$LHC_SITE" = prod ] && prodarg=production
+  w eval-file "$R/apply-site.php" "$R/pages" "$R/media" "$R/footer-final.html" "$LHC_FORCE" $prodarg || exit 1
   w litespeed-purge all 2>/dev/null || true; w cache flush
   w post list --post_type=page --fields=ID,post_name,post_modified
   for s in $SLUGS; do printf '%s template=%s\n' "$s" "$(w post meta get "$(page_id "$s")" _wp_page_template 2>/dev/null)"; done
@@ -272,12 +284,13 @@ site)
 posts)
   # Staging only: publishes the example articles of Doc/content/posts/ (marked "à remplacer") so the Actualités,
   # Événements and Ressources lists are not empty. Articles edited by the team in WordPress are left alone.
-  staging_only "$step"
+  staging_or_go "$step"
   R="$S/posts/$LHC_REF"; mkdir -p "$R/posts"
   curl -sSf -o "$R/apply-posts.php" "$SRC_DEPLOY/apply-posts.php" || exit 1
   for f in $POSTS; do curl -sSf -o "$R/posts/$f.html" "$SRC/Doc/content/posts/$f.html" || exit 1; done
   (cd "$R" && sha256sum apply-posts.php posts/*.html)
-  w eval-file "$R/apply-posts.php" "$R/posts" || exit 1
+  prodarg=""; [ "$LHC_SITE" = prod ] && prodarg=production
+  w eval-file "$R/apply-posts.php" "$R/posts" $prodarg || exit 1
   w litespeed-purge all 2>/dev/null || true; w cache flush
   w post list --post_type=post --fields=ID,post_status,post_name,post_title
   ;;
@@ -471,6 +484,29 @@ verify-user-delete)
   w user delete lhc-verify --reassign=1 --yes
   w user list --fields=ID,user_login,roles
   ;;
+audit-prod)
+  # Read-only, production: facts needed before the first deployment of the reviewed site (D-029). Changes nothing.
+  prod_only "$step"
+  echo "core $(w core version) | $(w core verify-checksums 2>&1 | tail -1) | PHP $(w eval 'echo PHP_VERSION;')"
+  echo "## plugins"; w plugin list --fields=name,status,version,update_version,auto_update
+  echo "## themes"; w theme list --fields=name,status,version
+  echo "theme files vs 0.1.0: $( (cd "$WP/wp-content/themes/lighthouse-church" && curl -sSf "$SRC_DEPLOY/theme-0.1.0.sha256" | sha256sum --quiet -c - && echo match) 2>&1 | tail -2)"
+  echo "## users"; w user list --fields=ID,user_login,roles,user_registered
+  echo "## pages (ID slug status modified last-editor)"
+  for id in $(w post list --post_type=page --post_status=any --field=ID); do
+    e=$(w post meta get "$id" _edit_last 2>/dev/null); echo "$id $(w post get "$id" --field=post_name) $(w post get "$id" --field=post_status) $(w post get "$id" --field=post_modified) editor=${e:-none}$( [ -n "$e" ] && echo ":$(w user get "$e" --field=user_login 2>/dev/null)")"
+  done
+  echo "## posts"; w post list --post_type=post --post_status=any --fields=ID,post_name,post_status,post_modified
+  echo "## site editor items"; w post list --post_type=wp_template,wp_template_part,wp_global_styles,wp_navigation --post_status=any --fields=ID,post_type,post_name,post_modified
+  echo "## categories"; w term list category --fields=term_id,slug,count
+  for o in blogname blogdescription show_on_front page_on_front page_for_posts blog_public default_comment_status comment_moderation users_can_register site_logo; do echo "$o = $(w option get "$o" 2>/dev/null)"; done
+  echo "## media: $(w post list --post_type=attachment --post_status=any --format=count) attachments; uploads/lhc: $(ls "$WP/wp-content/uploads/lhc" 2>/dev/null | wc -l) files"
+  echo "## config: wp-config $(stat -c %a "$WP/wp-config.php") DISALLOW_FILE_EDIT=$(w config get DISALLOW_FILE_EDIT 2>/dev/null || echo unset) WP_DEBUG=$(w config get WP_DEBUG 2>/dev/null)"
+  echo "## .htaccess markers:"; grep -n '^# \(BEGIN\|END\)' "$WP/.htaccess"; echo "uploads/.htaccess: $([ -f "$WP/wp-content/uploads/.htaccess" ] && echo present || echo absent)"
+  echo "## headers of / (cookies masked)"; curl -s -o /dev/null -D - --max-time 30 "$URL/" | tr -d '\r' | sed 's/^\(set-cookie: [^=]*\)=.*/\1=…/I'
+  echo "## HTTP"; for s in / /a-propos/ /galerie/ /contact/ /actualites/ /xmlrpc.php /readme.html /wp-json/wp/v2/users; do printf '%s %s  ' "$s" "$(http n "$s")"; done; echo
+  echo "## backups"; ls -l --time-style=+%F "$BK" | tail -n +2 | awk '{print $1, $6, $7}'; df -h "$HOME" | tail -1
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
@@ -537,7 +573,7 @@ harden)
   # XML-RPC and readme files refused, security headers), DISALLOW_FILE_EDIT, wp-config.php 600, private folders
   # 700, Hostinger plugins updated with automatic updates, comments held for moderation, two unused default themes
   # removed. The .htaccess files are kept in $S/harden-<time>/ and put back at once if the home page fails.
-  staging_only "$step"; set -o pipefail
+  staging_or_go "$step"; set -o pipefail
   H="$S/harden-$(date -u +%Y%m%d-%H%M%S)"; mkdir -p "$H"; chmod 700 "$H"
   up="$WP/wp-content/uploads/.htaccess"; root="$WP/.htaccess"
   for f in "$root" "$up"; do [ -f "$f" ] && cp -p "$f" "$H/$(echo "${f#$WP/}" | tr / _)"; done; ls -l "$H"
@@ -548,14 +584,14 @@ harden)
     { cat "$1.lhc-tmp"; echo; cat "$2"; } | cat -s > "$1.lhc-new" && rm -f "$1.lhc-tmp" && chmod 644 "$1.lhc-new" && mv "$1.lhc-new" "$1"
   }
   setblock "$root" "$S/htaccess-security.conf" "LHC security"; setblock "$up" "$S/htaccess-uploads.conf" "LHC uploads"
-  echo "home: $(http a /) | galerie: $(http a /galerie/) | wp-login: $(http a /wp-login.php) | wp-admin: $(http a /wp-admin/)"
-  if [ "$(http a /)" != 200 ] || [ "$(http a /wp-login.php)" != 200 ]; then
+  echo "home: $(http $HA /) | galerie: $(http $HA /galerie/) | wp-login: $(http $HA /wp-login.php) | wp-admin: $(http $HA /wp-admin/)"
+  if [ "$(http $HA /)" != 200 ] || [ "$(http $HA /wp-login.php)" != 200 ]; then
     echo "FAILED: .htaccess files put back"; cp -p "$H/.htaccess" "$root"
     if [ -f "$H/wp-content_uploads_.htaccess" ]; then cp -p "$H/wp-content_uploads_.htaccess" "$up"; else rm -f "$up"; fi
-    echo "home after restore: $(http a /)"; exit 1
+    echo "home after restore: $(http $HA /)"; exit 1
   fi
   w config set DISALLOW_FILE_EDIT true --raw --type=constant && echo "DISALLOW_FILE_EDIT=$(w config get DISALLOW_FILE_EDIT)"
-  chmod 600 "$WP/wp-config.php"; chmod 700 "$HOME/lhc-ops" "$HOME/lhc-ops-staging"
+  chmod 600 "$WP/wp-config.php"; chmod 700 "$HOME/lhc-ops" "$HOME/lhc-ops-staging" 2>/dev/null
   ls -ld "$WP/wp-config.php" "$HOME/lhc-ops" "$HOME/lhc-ops-staging" | awk '{print $1, $NF}'
   w plugin update --all; w plugin auto-updates enable --all
   w plugin list --fields=name,status,version,update,auto_update
@@ -566,9 +602,12 @@ harden)
   ;;
 harden-check)
   # Read-only: checks the corrections of the harden step from outside, with the team login.
-  staging_only "$step"; T=$(mktemp -d); chmod 700 "$T"; trap 'rm -rf "$T"' EXIT
-  u=$(sed -n 's/^login=//p' "$HTLOGIN"); pw=$(sed -n 's/^password=//p' "$HTLOGIN")
-  printf 'user = "%s:%s"\n' "$u" "$pw" > "$T/auth"; chmod 600 "$T/auth"; unset pw
+  # On production: no login, and no failed-login test from the server (done from outside instead).
+  T=$(mktemp -d); chmod 700 "$T"; trap 'rm -rf "$T"' EXIT; : > "$T/auth"
+  if [ "$LHC_SITE" = staging ]; then
+    u=$(sed -n 's/^login=//p' "$HTLOGIN"); pw=$(sed -n 's/^password=//p' "$HTLOGIN")
+    printf 'user = "%s:%s"\n' "$u" "$pw" > "$T/auth"; chmod 600 "$T/auth"; unset pw
+  fi
   req() { curl -s -K "$T/auth" --max-time 30 -o "$T/body" -D "$T/head" -w '%{http_code}' "$@"; }
   for p in / /a-propos/ /galerie/ /actualites/ /contact/ /wp-login.php /wp-admin/ /xmlrpc.php /readme.html /license.txt /wp-config-sample.php /wp-json/wp/v2/users /wp-json/wp/v2/pages; do echo "GET $p $(req "$URL$p")"; done
   echo "?author=1: $(req "$URL/?author=1") -> $(sed -n 's/^location: //Ip' "$T/head" | tr -d '\r')"
@@ -576,7 +615,7 @@ harden-check)
   c=$(req "$URL/wp-content/uploads/lhc-audit-test.php"); echo "PHP in uploads: HTTP $c, executed: $(grep -c 'LHC-EXEC-42' "$T/body")"; rm -f "$WP/wp-content/uploads/lhc-audit-test.php"
   echo "image in uploads: $(req -o /dev/null "$URL$(w eval 'echo wp_parse_url( wp_get_attachment_url( (int) get_option( "site_logo" ) ), PHP_URL_PATH );')")"
   printf 'log=lhc-audit-nobody&pwd=wrong&wp-submit=1' > "$T/form"; codes=""
-  for i in 1 2 3 4 5 6; do req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php" >/dev/null; codes="$codes|$(grep -o 'id="login_error"[^<]*<[^>]*>[^<]*<[^>]*>[^<]*' "$T/body" | sed 's/<[^>]*>//g;s/.*>//' | head -c 80)"; done
+  [ "$LHC_SITE" = staging ] && for i in 1 2 3 4 5 6; do req -o /dev/null -X POST --data-binary @"$T/form" "$URL/wp-login.php" >/dev/null; codes="$codes|$(grep -o 'id="login_error"[^<]*<[^>]*>[^<]*<[^>]*>[^<]*' "$T/body" | sed 's/<[^>]*>//g;s/.*>//' | head -c 80)"; done
   echo "six failed logins: $codes"
   req -o /dev/null "$URL/" >/dev/null; echo "headers of /:"; tr -d '\r' < "$T/head" | grep -iE '^(HTTP|server|x-powered-by|strict-transport|x-content-type|x-frame|referrer-policy|permissions-policy|content-security|x-robots)'
   req "$URL/" >/dev/null; echo "generator tags: $(grep -c '<meta name="generator"' "$T/body")"
