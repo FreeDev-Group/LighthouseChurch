@@ -533,6 +533,14 @@ template-reset)
   done
   w post list --post_type=wp_template,wp_template_part --post_status=any --fields=ID,post_type,post_name,post_status
   ;;
+ip-check)
+  # Prints, for 150 seconds, the request's address fields and every HTTP_* header name with IP-like values, so the
+  # client address behind the Hostinger CDN can be compared with the one seen without CDN (staging). Then removed.
+  staging_or_go "$step"
+  f="$WP/lhc-ip-check-${LHC_REF:0:8}.php"
+  printf '%s\n' '<?php header("Cache-Control: no-store"); echo "REMOTE_ADDR=", htmlspecialchars($_SERVER["REMOTE_ADDR"] ?? "-"), "\n"; foreach ($_SERVER as $k => $v) { if (strpos($k, "HTTP_") === 0 && is_string($v) && preg_match("/^[0-9a-fA-F:., ]+$/", $v)) { echo htmlspecialchars($k), "=", htmlspecialchars($v), "\n"; } } echo "headers: ", htmlspecialchars(implode(" ", array_keys(array_filter($_SERVER, function ($k) { return strpos($k, "HTTP_") === 0; }, ARRAY_FILTER_USE_KEY)))), "\n";' > "$f"
+  sleep 150; rm -f "$f"; echo "removed: $([ -e "$f" ] && echo no || echo yes)"
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
