@@ -8,7 +8,9 @@
  * - User list of the REST API and author archives by ID (?author=N) only for logged-in users.
  * - XML-RPC and application passwords off (nothing uses them); generator meta tag removed.
  *
- * Counters are stored as transients keyed by a hash of the IP address; nothing else is recorded.
+ * Counters are stored as options (not autoloaded) keyed by a hash of the IP address, with their expiry time;
+ * nothing else is recorded. Options rather than transients: an object cache (LiteSpeed Cache on production) can keep
+ * transients out of the database and lose them between requests.
  *
  * @package LightHouse_Church
  */
@@ -21,11 +23,20 @@ const LIGHTHOUSE_CHURCH_LOGIN_MAX_FAILURES = 5;
 const LIGHTHOUSE_CHURCH_LOGIN_LOCK_MINUTES = 15;
 
 /**
- * Transient key for the client's IP address. REMOTE_ADDR only: forwarded headers can be forged.
+ * Option name for the client's IP address. REMOTE_ADDR only: forwarded headers can be forged (behind the
+ * Hostinger CDN, REMOTE_ADDR is the visitor's address; checked on 2026-12-10).
  */
 function lighthouse_church_login_key() {
 	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 	return 'lhc_login_' . md5( $ip );
+}
+
+/**
+ * Number of recent failed logins from the client's IP address (0 once the lock period is over).
+ */
+function lighthouse_church_login_failures() {
+	$data = get_option( lighthouse_church_login_key() );
+	return ( is_array( $data ) && isset( $data['n'], $data['until'] ) && $data['until'] > time() ) ? (int) $data['n'] : 0;
 }
 
 /**
@@ -40,7 +51,7 @@ function lighthouse_church_authenticate( $user, $username ) {
 	if ( '' === (string) $username ) {
 		return $user;
 	}
-	if ( (int) get_transient( lighthouse_church_login_key() ) >= LIGHTHOUSE_CHURCH_LOGIN_MAX_FAILURES ) {
+	if ( lighthouse_church_login_failures() >= LIGHTHOUSE_CHURCH_LOGIN_MAX_FAILURES ) {
 		return new WP_Error(
 			'lighthouse_church_locked',
 			sprintf(
@@ -61,11 +72,28 @@ function lighthouse_church_authenticate( $user, $username ) {
 add_filter( 'authenticate', 'lighthouse_church_authenticate', 99, 2 );
 
 /**
- * Counts a failed login for the client's IP address (the lock lasts 15 minutes after the last failure).
+ * Counts a failed login for the client's IP address (the lock lasts 15 minutes after the last failure), and
+ * now and then removes the expired counters of other addresses.
  */
 function lighthouse_church_login_failed() {
-	$key = lighthouse_church_login_key();
-	set_transient( $key, (int) get_transient( $key ) + 1, LIGHTHOUSE_CHURCH_LOGIN_LOCK_MINUTES * MINUTE_IN_SECONDS );
+	global $wpdb;
+	update_option(
+		lighthouse_church_login_key(),
+		array(
+			'n'     => lighthouse_church_login_failures() + 1,
+			'until' => time() + LIGHTHOUSE_CHURCH_LOGIN_LOCK_MINUTES * MINUTE_IN_SECONDS,
+		),
+		false
+	);
+	if ( 1 === wp_rand( 1, 20 ) ) {
+		$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM $wpdb->options WHERE option_name LIKE %s", $wpdb->esc_like( 'lhc_login_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		foreach ( $names as $name ) {
+			$data = get_option( $name );
+			if ( ! is_array( $data ) || empty( $data['until'] ) || $data['until'] <= time() ) {
+				delete_option( $name );
+			}
+		}
+	}
 }
 add_action( 'wp_login_failed', 'lighthouse_church_login_failed' );
 
@@ -73,7 +101,7 @@ add_action( 'wp_login_failed', 'lighthouse_church_login_failed' );
  * Clears the counter after a successful login.
  */
 function lighthouse_church_login_succeeded() {
-	delete_transient( lighthouse_church_login_key() );
+	delete_option( lighthouse_church_login_key() );
 }
 add_action( 'wp_login', 'lighthouse_church_login_succeeded' );
 

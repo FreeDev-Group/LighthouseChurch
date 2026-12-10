@@ -646,7 +646,7 @@ harden-check)
   req -o /dev/null "$URL/" >/dev/null; echo "headers of /:"; tr -d '\r' < "$T/head" | grep -iE '^(HTTP|server|x-powered-by|strict-transport|x-content-type|x-frame|referrer-policy|permissions-policy|content-security|x-robots)'
   req "$URL/" >/dev/null; echo "generator tags: $(grep -c '<meta name="generator"' "$T/body")"
   echo "theme: $(w theme list --status=active --field=version) | DISALLOW_FILE_EDIT=$(w config get DISALLOW_FILE_EDIT) | wp-config $(stat -c %a "$WP/wp-config.php")"
-  echo "lockout counters (transients): $(w eval 'global $wpdb; echo $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->options WHERE option_name LIKE \"_transient_lhc_login_%\"" );')"
+  echo "lockout counters (options): $(w eval 'global $wpdb; echo $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->options WHERE option_name LIKE \"lhc_login_%\"" );')"
   ;;
 img-search)
   # Read-only: candidate photos under CC0 from the Openverse API (no attribution required). Queries in LHC_Q,
