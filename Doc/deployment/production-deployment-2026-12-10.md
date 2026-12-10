@@ -44,3 +44,15 @@ First deployment to `https://lighthousechurchbujumbura.org/` of the site reviewe
 - **Theme Check** plugin is active on production (a development tool); proposal: deactivate it.
 - Phone number +00 900000009 kept by decision (D-023) until the validated number is supplied.
 - Off-Hostinger backup copy (P-009), two-factor authentication (D-006), WordPress 7.2.
+
+## Second deployment of the day: legal pages and Hostinger Reach (20:49–20:55)
+
+Approved by the Project Coordinator on 2026-12-10 ("Passez déjà en production"), D-030.
+
+- `backup.20261210b`: folder `~/lhc-backups/20261210-204903` (taken by the same run, before the other steps; the run continued only after it succeeded).
+- `theme-git.3`: theme 0.1.6 (39 files match `theme-0.1.6.sha256`).
+- `site.2`: `/mentions-legales/` (ID 131) and `/confidentialite/` (ID 134, WordPress privacy policy page) created, footer links added; the other pages re-applied with the same content. `ministeres` was skipped because it still carries the old `_edit_last` mark; its content is already the reviewed one since 19:34.
+- `plugin-remove` then `plugin-remove.2`: Hostinger Reach deactivated, then deleted through `delete_plugins()` (the first run could not delete it: `wp plugin delete` needs `proc_open()`, disabled on the host). The same was done on staging.
+- Hostinger cache cleared (server and CDN). No cron job left.
+
+Checks: all eleven pages and the articles 200; footer links and the privacy link above the comment form present; no request to any third-party host from the homepage, À propos, Galerie, Contact and Actualités, no cookie for visitors; axe-core WCAG 2.2 AA: no violation on ten pages, desktop and mobile.
