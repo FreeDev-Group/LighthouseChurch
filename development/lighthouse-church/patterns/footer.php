@@ -21,7 +21,7 @@
 			<p class="has-mist-color has-text-color"><?php echo esc_html__( '« Une Église au service de la ville de Bujumbura pour la gloire de Dieu »', 'lighthouse-church' ); ?> [À CONFIRMER]</p>
 			<!-- /wp:paragraph -->
 
-			<!-- wp:social-links {"iconColor":"base","iconColorValue":"#FBF8F2","openInNewTab":true,"className":"is-style-logos-only","style":{"spacing":{"blockGap":{"left":"var:preset|spacing|30"}}}} -->
+			<!-- wp:social-links {"iconColor":"base","iconColorValue":"#F7F5EF","openInNewTab":true,"className":"is-style-logos-only","style":{"spacing":{"blockGap":{"left":"var:preset|spacing|30"}}}} -->
 			<ul class="wp-block-social-links has-icon-color is-style-logos-only">
 				<!-- wp:social-link {"url":"","service":"facebook"} /-->
 

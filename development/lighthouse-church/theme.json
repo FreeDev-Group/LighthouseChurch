@@ -9,33 +9,33 @@
 			"defaultGradients": false,
 			"defaultDuotone": false,
 			"palette": [
-				{ "slug": "base", "color": "#FBF8F2", "name": "Cream" },
-				{ "slug": "base-2", "color": "#F1EADF", "name": "Sand" },
+				{ "slug": "base", "color": "#F7F5EF", "name": "Warm ivory" },
+				{ "slug": "base-2", "color": "#FFFFFF", "name": "White section" },
 				{ "slug": "white", "color": "#FFFFFF", "name": "White" },
-				{ "slug": "contrast", "color": "#1E1E1E", "name": "Ink" },
-				{ "slug": "contrast-2", "color": "#5B6470", "name": "Slate" },
-				{ "slug": "primary", "color": "#12263A", "name": "Night blue" },
-				{ "slug": "primary-2", "color": "#1C3A57", "name": "Deep sea" },
-				{ "slug": "accent", "color": "#E0A23A", "name": "Amber" },
-				{ "slug": "accent-2", "color": "#8A5A12", "name": "Dark amber" },
-				{ "slug": "mist", "color": "#C9D3DE", "name": "Mist" },
-				{ "slug": "line", "color": "#E6DED1", "name": "Line" }
+				{ "slug": "contrast", "color": "#30383C", "name": "Anthracite" },
+				{ "slug": "contrast-2", "color": "#585E60", "name": "Slate" },
+				{ "slug": "primary", "color": "#142A35", "name": "Navy" },
+				{ "slug": "primary-2", "color": "#203B47", "name": "Navy shade" },
+				{ "slug": "accent", "color": "#D5AA62", "name": "Soft gold" },
+				{ "slug": "accent-2", "color": "#80663B", "name": "Deep gold" },
+				{ "slug": "mist", "color": "#C5C8C6", "name": "Mist" },
+				{ "slug": "line", "color": "#D9D9D4", "name": "Line" }
 			],
 			"gradients": [
 				{
 					"slug": "beam",
 					"name": "Lighthouse beam",
-					"gradient": "radial-gradient(ellipse 80% 60% at 75% 0%, rgba(224,162,58,0.28) 0%, rgba(224,162,58,0) 60%), linear-gradient(180deg, #12263A 0%, #1C3A57 100%)"
+					"gradient": "radial-gradient(ellipse 80% 60% at 75% 0%, rgba(213,170,98,0.22) 0%, rgba(213,170,98,0) 60%), linear-gradient(180deg, #142A35 0%, #203B47 100%)"
 				},
 				{
 					"slug": "night",
 					"name": "Night",
-					"gradient": "linear-gradient(180deg, #12263A 0%, #1C3A57 100%)"
+					"gradient": "linear-gradient(180deg, #142A35 0%, #203B47 100%)"
 				},
 				{
 					"slug": "dawn",
 					"name": "Dawn",
-					"gradient": "linear-gradient(180deg, #FBF8F2 0%, #F1EADF 100%)"
+					"gradient": "linear-gradient(180deg, #F7F5EF 0%, #FFFFFF 100%)"
 				}
 			]
 		},
@@ -46,8 +46,8 @@
 		"shadow": {
 			"defaultPresets": false,
 			"presets": [
-				{ "slug": "soft", "name": "Soft", "shadow": "0 1px 2px rgba(18,38,58,0.06), 0 8px 24px rgba(18,38,58,0.08)" },
-				{ "slug": "lifted", "name": "Lifted", "shadow": "0 2px 4px rgba(18,38,58,0.08), 0 16px 40px rgba(18,38,58,0.14)" }
+				{ "slug": "soft", "name": "Soft", "shadow": "0 1px 2px rgba(20,42,53,0.06), 0 8px 24px rgba(20,42,53,0.08)" },
+				{ "slug": "lifted", "name": "Lifted", "shadow": "0 2px 4px rgba(20,42,53,0.08), 0 16px 40px rgba(20,42,53,0.14)" }
 			]
 		},
 		"spacing": {
@@ -184,16 +184,17 @@
 				},
 				":hover": {
 					"color": {
-						"background": "var:preset|color|primary-2",
-						"text": "var:preset|color|base"
+						"background": "var:preset|color|accent",
+						"text": "var:preset|color|primary"
 					},
-					"border": { "color": "var:preset|color|primary-2" }
+					"border": { "color": "var:preset|color|accent" }
 				},
 				":focus": {
 					"color": {
-						"background": "var:preset|color|primary-2",
-						"text": "var:preset|color|base"
-					}
+						"background": "var:preset|color|accent",
+						"text": "var:preset|color|primary"
+					},
+					"border": { "color": "var:preset|color|accent" }
 				}
 			},
 			"caption": {
