@@ -555,6 +555,18 @@ plugin-remove)
   w plugin list --fields=name,status,version,auto_update
   w litespeed-purge all 2>/dev/null || true; w cache flush
   ;;
+prod-roles)
+  # Production: the three team accounts become Editors (Doc/deployment/maintenance-plan.md §1). Runs only with
+  # LHC_GO=D-031 (the Project Coordinator's decision, to be recorded first) and after a production backup.
+  # User IDs and logins as found by audit-prod on 2026-12-10; an account whose login differs is left alone.
+  prod_only "$step"; [ "$LHC_GO" = D-031 ] || { echo "refused: needs LHC_GO=D-031"; exit 1; }
+  LHC_GO=D-029 staging_or_go "$step"  # backup check only
+  for m in "2:Alain Pierre" "3:David Mumeme" "4:YUSSE CELESTIN"; do
+    id=${m%%:*}; login=${m#*:}
+    if [ "$(w user get "$id" --field=user_login 2>/dev/null)" = "$login" ]; then w user set-role "$id" editor; else echo "user $id is not '$login': not changed"; fi
+  done
+  w user list --fields=ID,user_login,roles
+  ;;
 audit-staging)
   # Staging only: security audit facts (Doc/security-audit-plan.md). Read-only except two short active tests on
   # staging: ten failed logins with a non-existent account (B4) and a temporary PHP file in uploads, removed at once
